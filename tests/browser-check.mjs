@@ -1,14 +1,16 @@
 /*
- * 工具通 · 浏览器实机检查 v2（开发用，无浏览器自动 skip）
+ * 工具通 · 浏览器实机检查 v3（开发用，无浏览器自动 skip）
  * 用本机 Edge / Chrome 无头模式 + CDP 打开真实页面，检查：
- *   1) 首页 8 张版块卡片（名称 / 数量徽标 / 顺序）与门户文案，无 console 报错
- *   2) 逐一点开 8 个版块：标题、条目数、空版块占位文案
- *   3) 工具版块 2 条目：外链 URL 精确、target/rel 正确、点击不被 SPA 路由劫持；内置工具可进入检测页
- *   4) 浏览器功能支持检测页正常渲染（≥40 项）、英语版块外链正确
- *   5) 跨版块搜索（命中 + 空状态 + 清空恢复）、「/」聚焦、主题切换
- *   6) 未知版块 / 未知路由 / 未知工具回首页并提示
- *   7) 最近打开记录（最多 6 条，localStorage 持久化）
- *   8) 390px 无横向溢出；file:// 双击直开可用
+ *   1) 首页：无搜索框、8 张版块卡片（关于第一、无公告卡）、公告大框居中直呈 3 条公告、按 / 不聚焦
+ *   2) 主题切换（浅色 / 深色 + localStorage）
+ *   3) 公告大框内的站内跳转（「前往工具版块 →」）
+ *   4) 关于页：站点定位 / 8 版块导览 / 站点信息与更新记录 / 仓库与在线地址链接（同页打开、无 target）
+ *   5) 逐一点开 8 个版块：标题、条目数、空版块占位
+ *   6) 工具版块 / 英语版块：2 + 1 条目、外链 URL 精确、无 target=_blank、点击不被 SPA 拦截
+ *   7) 浏览器功能支持检测页（114 项）、内置工具入口、重新检测
+ *   8) 最近打开（最多 6 条、localStorage 持久化、旧 notice 版块记录被丢弃）
+ *   9) 未知版块 / 未知工具 / 未知路由 / 已取消的 #/s/notice / #main 容错
+ *  10) 390px 无横向溢出（含公告大框与关于页）；file:// 直开可用；全程无 console 报错
  * 用法：node tests/browser-check.mjs
  * 环境变量 BROWSER_PATH 可指定浏览器可执行文件。
  */
@@ -25,10 +27,12 @@ const EMU = process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/A
 
 const URL_SCORE = 'https://workbuddy.link/p/k1FWbA93LiWgVspj2Kh43C?shareId=bfdb1679-f616-4842-932f-3d5fbf8d023a&ext2=copy_link';
 const URL_WORD = 'https://workbuddy.link/p/qY4p0vyFyT8oOuQnTvhpEl?shareId=cb776a80-2765-4cc8-acbc-aa7a12599448&ext2=copy_link';
+const URL_REPO = 'https://github.com/kuskaya1/gongjutong';
+const URL_SITE = 'https://kuskaya1.github.io/gongjutong/';
 
-// 版块顺序、名称、条目数与首页徽标文案（与 assets/js/sections.js 对应）
+// 版块顺序、名称、条目数、徽标文案与条目类型（与 assets/js/sections.js 对应）
 const SECTIONS = [
-  { id: 'notice', name: '公告', items: 3, badge: '3 条公告' },
+  { id: 'about', name: '关于', items: 0, badge: '关于本站', layout: 'about' },
   { id: 'tools', name: '工具', items: 2, badge: '2 项' },
   { id: 'chinese', name: '语文', items: 0, badge: '筹备中' },
   { id: 'math', name: '数学', items: 0, badge: '筹备中' },
@@ -37,6 +41,20 @@ const SECTIONS = [
   { id: 'chemistry', name: '化学', items: 0, badge: '筹备中' },
   { id: 'geography', name: '地理', items: 0, badge: '筹备中' }
 ];
+
+// 首页公告大框里 3 条公告的标题与正文关键片段（与 sections.js 的 ToolHub.notices 对应）
+const NOTICE_TITLES = [
+  'v3 改版上线：公告独立成大框，新增「关于」页',
+  '工具栏目上线「成绩查询系统方案」',
+  '英语栏目上线「静态单词查询网页实施方案」'
+];
+const NOTICE_SNIPPETS = [
+  '不再占用版块卡片位',
+  '《成绩查询系统方案》',
+  '《静态单词查询网页实施方案》'
+];
+const NOTICE_COUNT = 3;
+const BS_ITEM_COUNT = 116;
 
 if (!fs.existsSync(EMU)) {
   console.log('[skip] 未找到浏览器：' + EMU + '（可用 BROWSER_PATH 指定）');
@@ -161,9 +179,8 @@ async function goto(url) {
   await send('Page.navigate', { url: full });
   await loaded;
   await sleep(120);
-  // 注入测试辅助：设置值并派发 input/change
+  // 注入测试辅助
   await evaluate(`window.__t = {
-    set(id, v) { var el = typeof id === 'string' ? document.getElementById(id) : id; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return el; },
     clickText(t) { var b = [].slice.call(document.querySelectorAll('button')).filter(function (x) { return x.textContent.trim() === t; })[0]; if (!b) return false; b.click(); return true; },
     text(sel) { var e = document.querySelector(sel); return e ? e.textContent.trim() : null; }
   }; true`);
@@ -199,11 +216,22 @@ try {
   await send('Runtime.enable');
   await send('Log.enable');
 
-  /* ---------- 3. 首页：8 张版块卡片 ---------- */
-  console.log('\n── 首页 8 版块卡片（桌面 1280×900）');
+  /* ---------- 3. 首页：8 张版块卡片 + 公告大框 + 无搜索框 ---------- */
+  console.log('\n── 首页：8 版块卡片（关于第一）+ 公告大框 + 无搜索框（1280×900）');
   await goto(BASE + '#/');
   const homeInfo = await evaluate(`(function () {
     var cards = [].slice.call(document.querySelectorAll('#section-grid .section-card'));
+    var board = document.getElementById('notice-board');
+    var noticeItems = [].slice.call(document.querySelectorAll('#notice-board .notice-item'));
+    var hero = document.querySelector('.hero');
+    var view = document.getElementById('view');
+    var vr = view.getBoundingClientRect();
+    var vcs = getComputedStyle(view);
+    var contentLeft = vr.left + parseFloat(vcs.paddingLeft);
+    var contentRight = vr.right - parseFloat(vcs.paddingRight);
+    var br = board ? board.getBoundingClientRect() : null;
+    var hr = hero ? hero.getBoundingClientRect() : null;
+    var bcs = board ? getComputedStyle(board) : null;
     return {
       n: cards.length,
       ids: cards.map(function (c) { return c.getAttribute('data-section'); }),
@@ -214,19 +242,39 @@ try {
       tagName: cards.length ? cards[0].tagName : '',
       legacy: document.querySelectorAll('.tool-card, #tool-grid, #all-tools-title').length,
       chips: document.querySelectorAll('.chips .chip').length,
-      heroText: (document.querySelector('.hero') || {}).textContent || '',
+      heroText: hero ? hero.textContent : '',
       heroH1: (document.querySelector('.hero h1') || {}).textContent || '',
-      placeholder: (document.getElementById('search-input') || {}).placeholder || '',
       title: document.title,
       gridVisible: !document.getElementById('sections-section').hidden,
-      searchHidden: document.getElementById('search-section').hidden
+      // 搜索框相关：一律不允许存在
+      inputs: document.querySelectorAll('input, textarea, select, [type="search"]').length,
+      searchNodes: document.querySelectorAll('#search-input, .search-box, #search-section, #search-results, #search-empty, #search-count, .result-list').length,
+      searchNamed: document.querySelectorAll('[id*="search"], [class*="search"], [name*="search"]').length,
+      // 公告大框
+      boardExists: !!board,
+      boardClass: board ? board.className : '',
+      noticeCount: noticeItems.length,
+      noticeText: board ? board.textContent : '',
+      noticeTitles: noticeItems.map(function (li) { return (li.querySelector('.notice-title') || {}).textContent || ''; }),
+      noticeDates: [].slice.call(document.querySelectorAll('#notice-board .notice-date')).map(function (t) { return t.textContent.trim(); }),
+      noticeLinks: [].slice.call(document.querySelectorAll('#notice-board .notice-link')).map(function (a) { return a.getAttribute('href'); }),
+      boardRect: br ? { left: br.left, right: br.right, top: br.top, bottom: br.bottom, width: br.width, height: br.height } : null,
+      heroBottom: hr ? hr.bottom : null,
+      contentLeft: contentLeft,
+      contentRight: contentRight,
+      boardMaxWidth: bcs ? bcs.maxWidth : '',
+      boardVisible: board ? (br.width > 0 && br.height > 0 && bcs.display !== 'none' && bcs.visibility !== 'hidden') : false,
+      targets: document.querySelectorAll('[target]').length,
+      blankAnchors: [].slice.call(document.querySelectorAll('a')).filter(function (a) { return a.getAttribute('target') === '_blank'; }).length,
+      sectionCountText: (document.getElementById('section-count') || {}).textContent || ''
     };
   })()`);
   check('首页 8 张版块卡片', homeInfo.n === 8, '实际 ' + homeInfo.n);
-  check('卡片顺序为 公告/工具/语文/数学/英语/物理/化学/地理',
-    JSON.stringify(homeInfo.ids) === JSON.stringify(SECTIONS.map((s) => s.id)), JSON.stringify(homeInfo.ids));
+  check('卡片顺序为 关于/工具/语文/数学/英语/物理/化学/地理（关于第一、无公告卡）',
+    JSON.stringify(homeInfo.ids) === JSON.stringify(SECTIONS.map((s) => s.id)) && homeInfo.names.indexOf('公告') < 0,
+    JSON.stringify(homeInfo.ids));
   check('卡片名称正确', JSON.stringify(homeInfo.names) === JSON.stringify(SECTIONS.map((s) => s.name)), JSON.stringify(homeInfo.names));
-  check('卡片数量徽标正确（3 条公告 / 2 项 / 1 项 / 筹备中）',
+  check('卡片徽标正确（关于本站 / 2 项 / 1 项 / 筹备中）',
     JSON.stringify(homeInfo.badges) === JSON.stringify(SECTIONS.map((s) => s.badge)), JSON.stringify(homeInfo.badges));
   check('卡片整张可点（<a>，href=#/s/<id>）',
     homeInfo.tagName === 'A' && JSON.stringify(homeInfo.hrefs) === JSON.stringify(SECTIONS.map((s) => '#/s/' + s.id)),
@@ -234,116 +282,68 @@ try {
   check('每张卡片都有图标与一句话说明', homeInfo.icons.every((x) => x.length > 0), JSON.stringify(homeInfo.icons));
   check('旧工具卡片网格 / 分类 chips 已不存在', homeInfo.legacy === 0 && homeInfo.chips === 0,
     'legacy=' + homeInfo.legacy + ' chips=' + homeInfo.chips);
-  check('门户文案（hero 提到 8 个版块，搜索框已改为跨版块搜索）',
-    homeInfo.heroText.indexOf('8 个版块') >= 0 && homeInfo.placeholder.indexOf('搜索') >= 0,
-    homeInfo.heroH1 + ' | ' + homeInfo.placeholder);
-  check('首页默认显示版块网格、隐藏搜索结果区', homeInfo.gridVisible && homeInfo.searchHidden);
+  check('首页无搜索框（无 input / 无搜索相关节点或类名）',
+    homeInfo.inputs === 0 && homeInfo.searchNodes === 0 && homeInfo.searchNamed === 0,
+    'inputs=' + homeInfo.inputs + ' searchNodes=' + homeInfo.searchNodes + ' searchNamed=' + homeInfo.searchNamed);
+  check('门户文案：hero 提到 8 个版块、不再提搜索',
+    homeInfo.heroText.indexOf('8 个版块') >= 0 && homeInfo.heroText.indexOf('搜索') < 0, homeInfo.heroH1);
+  check('版块计数文案：8 个版块 · 3 条内容 · 3 条公告',
+    homeInfo.sectionCountText.indexOf('8 个版块') >= 0 && homeInfo.sectionCountText.indexOf('3 条公告') >= 0, homeInfo.sectionCountText);
+  check('首页默认显示版块网格', homeInfo.gridVisible);
+  check('首页存在公告大框（.notice-board）且可见', homeInfo.boardExists && homeInfo.boardVisible &&
+    homeInfo.boardClass.indexOf('notice-board') >= 0, homeInfo.boardClass);
+  check('公告大框直接呈现 3 条公告（无需点击）', homeInfo.noticeCount === NOTICE_COUNT, '实际 ' + homeInfo.noticeCount);
+  check('公告大框含 3 条公告标题', NOTICE_TITLES.every((t) => homeInfo.noticeTitles.indexOf(t) >= 0), JSON.stringify(homeInfo.noticeTitles));
+  check('公告大框含 3 条正文关键片段',
+    NOTICE_SNIPPETS.every((s) => homeInfo.noticeText.indexOf(s) >= 0), homeInfo.noticeText.slice(0, 120));
+  check('公告日期均为 2026-12-31（3 条）',
+    homeInfo.noticeDates.length === 3 && homeInfo.noticeDates.every((d) => d === '2026-12-31'), JSON.stringify(homeInfo.noticeDates));
+  check('公告大框标题旁标注最新更新时间与条数',
+    homeInfo.noticeText.indexOf('最新更新 2026-12-31') >= 0 && homeInfo.noticeText.indexOf('共 3 条') >= 0, homeInfo.noticeText.slice(0, 40));
+  check('公告内站内跳转链接为 #/s/tools 与 #/s/english',
+    JSON.stringify(homeInfo.noticeLinks) === JSON.stringify(['#/s/tools', '#/s/english']), JSON.stringify(homeInfo.noticeLinks));
+  check('公告大框宽度在 760~880px 且小于内容区宽度',
+    homeInfo.boardRect && homeInfo.boardRect.width >= 760 && homeInfo.boardRect.width <= 880 &&
+    homeInfo.boardRect.width < (homeInfo.contentRight - homeInfo.contentLeft) - 100 &&
+    homeInfo.boardMaxWidth.indexOf('px') > 0,
+    JSON.stringify({ w: homeInfo.boardRect && homeInfo.boardRect.width, maxw: homeInfo.boardMaxWidth }));
+  const gapL = homeInfo.boardRect.left - homeInfo.contentLeft;
+  const gapR = homeInfo.contentRight - homeInfo.boardRect.right;
+  check('公告大框水平居中（左右留白近似相等）',
+    Math.abs(gapL - gapR) <= 1.5 && gapL > 20, 'left=' + gapL.toFixed(1) + ' right=' + gapR.toFixed(1));
+  check('公告大框位于 hero 下方', homeInfo.boardRect.top >= homeInfo.heroBottom - 1,
+    'boardTop=' + homeInfo.boardRect.top + ' heroBottom=' + homeInfo.heroBottom);
+  check('首页没有任何 target / target=_blank 链接',
+    homeInfo.targets === 0 && homeInfo.blankAnchors === 0, 'targets=' + homeInfo.targets);
   check('首页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
   const focusRes = await evaluate(`(function () {
     var card = document.querySelector('#section-grid .section-card');
     card.focus();
     var okFocus = document.activeElement === card;
-    var outline = getComputedStyle(card).outlineStyle;
-    return { okFocus: okFocus, tabIndex: card.tabIndex, outline: outline };
+    return { okFocus: okFocus, tabIndex: card.tabIndex, outline: getComputedStyle(card).outlineStyle };
   })()`);
   check('版块卡片键盘可达（可聚焦，tabIndex=0）', focusRes.okFocus && focusRes.tabIndex === 0, JSON.stringify(focusRes));
 
-  /* ---------- 4. 搜索（跨版块） ---------- */
-  console.log('\n── 跨版块搜索');
-  const s1 = await evaluate(`(function () {
-    __t.set('search-input', '成绩');
-    var rows = [].slice.call(document.querySelectorAll('#search-results .result-item'));
-    return {
-      count: rows.length,
-      gridHidden: document.getElementById('sections-section').hidden,
-      searchShown: !document.getElementById('search-section').hidden,
-      countText: document.getElementById('search-count').textContent,
-      rows: rows.map(function (li) {
-        var a = li.querySelector('a');
-        var badges = [].slice.call(li.querySelectorAll('.result-meta .badge')).map(function (b) { return b.textContent; });
-        return {
-          href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel') || '',
-          title: (li.querySelector('.result-title') || {}).textContent || '',
-          badges: badges,
-          howto: (li.querySelector('.result-howto') || {}).textContent || ''
-        };
-      })
-    };
-  })()`);
-  const scoreRow = s1.rows.filter((r) => r.href === URL_SCORE)[0];
-  check('搜索「成绩」命中工具版块外链条目（URL 精确、新窗口打开、所属版块标注）',
-    !!scoreRow && scoreRow.title === '成绩查询系统方案' && scoreRow.target === '_blank' &&
-    scoreRow.rel.indexOf('noopener') >= 0 && scoreRow.rel.indexOf('noreferrer') >= 0 &&
-    scoreRow.badges.indexOf('工具') >= 0 && scoreRow.howto.indexOf('新窗口') >= 0,
-    JSON.stringify(scoreRow));
-  check('搜索时隐藏版块网格、显示结果区', s1.gridHidden && s1.searchShown && s1.count >= 1, JSON.stringify({ hidden: s1.gridHidden, n: s1.count }));
-  check('结果区计数文案更新', s1.countText.indexOf('找到') >= 0, s1.countText);
-
-  const s2 = await evaluate(`(function () {
-    __t.set('search-input', '单词');
-    var rows = [].slice.call(document.querySelectorAll('#search-results .result-item'));
-    return rows.map(function (li) {
-      var a = li.querySelector('a');
-      return { href: a.getAttribute('href'), target: a.getAttribute('target'), title: (li.querySelector('.result-title') || {}).textContent || '' };
-    });
-  })()`);
-  const wordRow = s2.filter((r) => r.href === URL_WORD)[0];
-  check('搜索「单词」命中英语版块外链条目（URL 精确）',
-    !!wordRow && wordRow.title === '静态单词查询网页实施方案' && wordRow.target === '_blank', JSON.stringify(wordRow));
-
-  const s3 = await evaluate(`(function () {
-    __t.set('search-input', '支持');
-    var rows = [].slice.call(document.querySelectorAll('#search-results .result-item'));
-    return rows.map(function (li) {
-      var a = li.querySelector('a');
-      return { href: a.getAttribute('href'), target: a.getAttribute('target'), title: (li.querySelector('.result-title') || {}).textContent || '' };
-    });
-  })()`);
-  const bsRow = s3.filter((r) => r.href === '#/t/browser-support')[0];
-  check('搜索「支持」命中内置工具（站内路由，不是外链）',
-    !!bsRow && bsRow.title === '浏览器功能支持检测' && bsRow.target === null, JSON.stringify(bsRow));
-
-  const s4 = await evaluate(`(function () {
-    __t.set('search-input', '物理');
-    var rows = [].slice.call(document.querySelectorAll('#search-results .result-item a'));
-    return rows.map(function (a) { return a.getAttribute('href'); });
-  })()`);
-  check('搜索「物理」可命中空版块（#/s/physics）', s4.indexOf('#/s/physics') >= 0, JSON.stringify(s4));
-
-  const s5 = await evaluate(`(function () {
-    __t.set('search-input', 'zzzz-不存在-jjjj');
-    var emptyEl = document.getElementById('search-empty');
-    var list = document.getElementById('search-results');
-    return { emptyShown: !emptyEl.hidden, listHidden: list.hidden, emptyTitle: (emptyEl.querySelector('.empty-title') || {}).textContent || '', rows: list.querySelectorAll('.result-item').length };
-  })()`);
-  check('搜索无结果显示空状态', s5.emptyShown && s5.listHidden && s5.rows === 0 && s5.emptyTitle.indexOf('没有找到') >= 0, JSON.stringify(s5));
-
-  const s6 = await evaluate(`(function () {
-    __t.set('search-input', '');
-    return {
-      cards: document.querySelectorAll('#section-grid .section-card').length,
-      gridHidden: document.getElementById('sections-section').hidden,
-      searchHidden: document.getElementById('search-section').hidden
-    };
-  })()`);
-  check('清空搜索后恢复 8 张卡片并隐藏结果区', s6.cards === 8 && !s6.gridHidden && s6.searchHidden, JSON.stringify(s6));
-
-  const slash = await evaluate(`(function () {
-    document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  const slashRes = await evaluate(`(function () {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
-    var focused = document.activeElement && document.activeElement.id === 'search-input';
-    __t.set('search-input', '成绩');
-    var hasRows = document.querySelectorAll('#search-results .result-item').length > 0;
-    document.getElementById('search-input').focus();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    var cleared = document.getElementById('search-input').value === '';
-    return { focused: focused, hasRows: hasRows, cleared: cleared };
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    var ae = document.activeElement;
+    return {
+      activeTag: ae ? ae.tagName.toLowerCase() : '',
+      activeId: ae ? ae.id : '',
+      isInput: !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'),
+      cards: document.querySelectorAll('#section-grid .section-card').length,
+      noticeBoard: !!document.getElementById('notice-board')
+    };
   })()`);
-  check('按「/」聚焦搜索框，Esc 清空', slash.focused && slash.hasRows && slash.cleared, JSON.stringify(slash));
-  check('搜索过程无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+  check('按「/」不聚焦任何输入框（首页仍 8 卡片 + 公告大框）',
+    slashRes.isInput === false && slashRes.activeTag !== 'input' && slashRes.cards === 8 && slashRes.noticeBoard,
+    JSON.stringify(slashRes));
 
-  /* ---------- 5. 主题切换（浅色 / 深色） ---------- */
+  /* ---------- 4. 主题切换（浅色 / 深色） ---------- */
+  console.log('\n── 主题切换（浅色 / 深色）');
   const themeRes = await evaluate(`(function () {
     var card = document.querySelector('#section-grid .section-card');
     var before = document.documentElement.getAttribute('data-theme');
@@ -352,51 +352,179 @@ try {
     btn.click();
     var after = document.documentElement.getAttribute('data-theme');
     var bgAfter = getComputedStyle(card).backgroundColor;
+    var boardBg = getComputedStyle(document.getElementById('notice-board')).backgroundColor;
     var stored = null;
     try { stored = localStorage.getItem('toolhub.theme'); } catch (e) {}
     btn.click();
     var back = document.documentElement.getAttribute('data-theme');
-    return { before: before, after: after, stored: stored, back: back, bgBefore: bgBefore, bgAfter: bgAfter };
+    return { before: before, after: after, stored: stored, back: back, bgBefore: bgBefore, bgAfter: bgAfter, boardBg: boardBg };
   })()`);
-  check('主题切换：data-theme 翻转、写 localStorage、卡片配色随之变化',
+  check('主题切换：data-theme 翻转、写 localStorage、卡片与公告大框配色随之变化',
     themeRes.after !== themeRes.before && themeRes.stored === themeRes.after &&
-    themeRes.back === themeRes.before && themeRes.bgBefore !== themeRes.bgAfter, JSON.stringify(themeRes));
+    themeRes.back === themeRes.before && themeRes.bgBefore !== themeRes.bgAfter && !!themeRes.boardBg, JSON.stringify(themeRes));
   check('主题切换无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
-  /* ---------- 6. 逐一点开 8 个版块 ---------- */
-  console.log('\n── 8 个版块页（标题 / 条目数 / 空状态）');
+  /* ---------- 5. 公告大框内站内跳转 ---------- */
+  console.log('\n── 公告大框内站内跳转');
+  const noticeJump = await evaluate(`(function () {
+    var link = document.querySelector('#notice-board .notice-link[href="#/s/tools"]');
+    if (!link) return { found: false };
+    link.click();
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        resolve({
+          found: true,
+          hash: location.hash,
+          h1: (document.querySelector('.section-page h1') || {}).textContent || '',
+          crumb: (document.querySelector('.breadcrumb [aria-current="page"]') || {}).textContent || ''
+        });
+      }, 250);
+    });
+  })()`);
+  check('点公告里「前往工具版块 →」进入 #/s/tools',
+    noticeJump.found && noticeJump.hash === '#/s/tools' && noticeJump.h1 === '工具' && noticeJump.crumb === '工具',
+    JSON.stringify(noticeJump));
+
+  /* ---------- 6. 关于页 ---------- */
+  console.log('\n── 关于页（首页点「关于」卡片进入 #/s/about）');
+  await goto(BASE + '#/');
+  const aboutNav = await evaluate(`(function () {
+    var card = document.querySelector('#section-grid .section-card[data-section="about"]');
+    card.click();
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        var page = document.querySelector('.about-page');
+        var guide = [].slice.call(document.querySelectorAll('#about-guide .guide-item'));
+        var links = [].slice.call(document.querySelectorAll('#about-links .about-link'));
+        var info = document.getElementById('about-info');
+        resolve({
+          hash: location.hash,
+          h1: (document.querySelector('.section-page h1') || {}).textContent || '',
+          crumb: (document.querySelector('.breadcrumb [aria-current="page"]') || {}).textContent || '',
+          badge: (document.querySelector('.section-meta .badge') || {}).textContent || '',
+          lead: (document.querySelector('.section-lead') || {}).textContent || '',
+          hasPage: !!page,
+          pageId: page ? page.id : '',
+          introText: (document.getElementById('about-intro') || {}).textContent || '',
+          blockIds: [].slice.call(document.querySelectorAll('.about-page .about-block')).map(function (b) { return b.id; }),
+          blocks: document.querySelectorAll('.about-page .about-block').length,
+          guideCount: guide.length,
+          guideNames: guide.map(function (g) { return (g.querySelector('.guide-name') || {}).textContent || ''; }),
+          guideLinks: [].slice.call(document.querySelectorAll('#about-guide a.guide-item')).map(function (a) { return a.getAttribute('href'); }),
+          guideCurrent: document.querySelectorAll('#about-guide .guide-item.is-current[aria-current="page"]').length,
+          infoText: info ? info.textContent : '',
+          kvRows: document.querySelectorAll('#about-info .kv dt').length,
+          changelog: document.querySelectorAll('#about-changelog .changelog-item').length,
+          linkCount: links.length,
+          linkHrefs: links.map(function (a) { return a.getAttribute('href'); }),
+          linkTargets: links.map(function (a) { return a.getAttribute('target'); }),
+          linkRels: links.map(function (a) { return a.getAttribute('rel'); }),
+          allTargets: document.querySelectorAll('[target]').length,
+          blankAnchors: [].slice.call(document.querySelectorAll('a[target="_blank"]')).length,
+          emptyPlaceholder: !!document.getElementById('section-empty'),
+          entryCards: document.querySelectorAll('#entry-list .entry-card').length,
+          backHome: !!document.querySelector('.btn[href="#/"]'),
+          boardOnAbout: !!document.getElementById('notice-board'),
+          title: document.title
+        });
+      }, 260);
+    });
+  })()`);
+  check('首页点「关于」卡片 → #/s/about', aboutNav.hash === '#/s/about', JSON.stringify(aboutNav.hash));
+  check('关于页标题 / 面包屑 / 徽标 / 导语正确',
+    aboutNav.h1 === '关于' && aboutNav.crumb === '关于' && aboutNav.badge === '站点介绍' &&
+    aboutNav.lead.indexOf('站点定位') >= 0, JSON.stringify({ h1: aboutNav.h1, badge: aboutNav.badge, lead: aboutNav.lead }));
+  check('关于页是站点介绍页（不是条目卡片列表、不是空版块占位）',
+    aboutNav.hasPage && aboutNav.emptyPlaceholder === false && aboutNav.entryCards === 0 && aboutNav.backHome, JSON.stringify(aboutNav));
+  check('关于页四节齐全：站点定位 / 版块导览 / 站点信息 / 相关链接',
+    JSON.stringify(aboutNav.blockIds) === JSON.stringify(['about-intro', 'about-guide', 'about-info', 'about-links']),
+    JSON.stringify(aboutNav.blockIds));
+  check('站点定位写明纯前端与浏览器本地完成、无后端无追踪',
+    aboutNav.introText.indexOf('纯前端') >= 0 && aboutNav.introText.indexOf('浏览器本地') >= 0 &&
+    aboutNav.introText.indexOf('没有后端') >= 0 && aboutNav.introText.indexOf('追踪') >= 0,
+    aboutNav.introText.slice(0, 80));
+  check('版块导览列出全部 8 个版块（7 个可点 + 自己标当前页）',
+    aboutNav.guideCount === 8 && aboutNav.guideLinks.length === 7 && aboutNav.guideCurrent === 1 &&
+    aboutNav.guideNames.indexOf('工具') >= 0 && aboutNav.guideNames.indexOf('地理') >= 0,
+    JSON.stringify(aboutNav.guideNames));
+  check('版块导览的链接指向其余 7 个版块',
+    JSON.stringify(aboutNav.guideLinks.slice().sort()) === JSON.stringify(
+      ['chinese', 'tools', 'math', 'english', 'physics', 'chemistry', 'geography'].map((id) => '#/s/' + id).sort()),
+    JSON.stringify(aboutNav.guideLinks));
+  check('站点信息含 v3 / 2026-12-31 / 零构建纯静态 / GitHub Pages / 浅色深色',
+    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v3') >= 0 && aboutNav.infoText.indexOf('2026-12-31') >= 0 &&
+    aboutNav.infoText.indexOf('零构建纯静态') >= 0 && aboutNav.infoText.indexOf('GitHub Pages') >= 0 &&
+    aboutNav.infoText.indexOf('浅色 / 深色') >= 0, aboutNav.infoText.slice(0, 120));
+  check('更新记录列出 v3 与 v2 两条', aboutNav.changelog >= 2, '实际 ' + aboutNav.changelog);
+  check('相关链接 2 条：GitHub 仓库与在线地址，href 精确',
+    aboutNav.linkCount === 2 && aboutNav.linkHrefs.indexOf(URL_REPO) >= 0 && aboutNav.linkHrefs.indexOf(URL_SITE) >= 0,
+    JSON.stringify(aboutNav.linkHrefs));
+  check('关于页链接不带 target / rel，页面内无任何 target=_blank',
+    aboutNav.linkTargets.every((t) => t === null) && aboutNav.linkRels.every((r) => r === null) &&
+    aboutNav.allTargets === 0 && aboutNav.blankAnchors === 0, JSON.stringify(aboutNav.linkTargets));
+  check('关于页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  const aboutClick = await evaluate(`(function () {
+    var a = [].slice.call(document.querySelectorAll('#about-links .about-link'))
+      .filter(function (x) { return x.getAttribute('href') === ${JSON.stringify(URL_REPO)}; })[0];
+    if (!a) return { found: false };
+    var rec = { found: true, prevented: null, hashBefore: location.hash };
+    function spy(e) { rec.prevented = e.defaultPrevented; e.preventDefault(); }
+    document.addEventListener('click', spy, false);
+    a.click();
+    document.removeEventListener('click', spy, false);
+    rec.hashAfter = location.hash;
+    return rec;
+  })()`);
+  check('点关于页的 GitHub 链接不被 SPA 拦截（未 preventDefault、路由不变）',
+    aboutClick.found && aboutClick.prevented === false && aboutClick.hashAfter === '#/s/about' &&
+    aboutClick.hashBefore === '#/s/about', JSON.stringify(aboutClick));
+  check('关于页交互过程无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  /* ---------- 7. 逐一点开 8 个版块 ---------- */
+  console.log('\n── 8 个版块页（标题 / 条目数 / 空状态 / 关于页）');
   for (const sec of SECTIONS) {
     await goto(BASE + '#/s/' + sec.id);
     const info = await evaluate(`(function () {
       var crumb = document.querySelector('.breadcrumb [aria-current="page"]');
       var h1 = document.querySelector('.section-page h1');
       var empty = document.getElementById('section-empty');
+      var about = document.querySelector('.about-page');
       return {
         crumb: crumb ? crumb.textContent.trim() : '',
         h1: h1 ? h1.textContent.trim() : '',
         entries: document.querySelectorAll('#entry-list .entry-card').length,
-        notices: document.querySelectorAll('#entry-list .notice-card').length,
+        aboutPage: !!about,
+        aboutBlocks: document.querySelectorAll('.about-page .about-block').length,
         empty: !!empty,
         emptyTitle: empty ? (empty.querySelector('.empty-title') || {}).textContent || '' : '',
         emptyChips: empty ? empty.querySelectorAll('.chips .chip').length : 0,
         backHome: empty ? !!empty.querySelector('a[href="#/"]') : false,
         lead: (document.querySelector('.section-lead') || {}).textContent || '',
         badge: (document.querySelector('.section-meta .badge') || {}).textContent || '',
+        targets: document.querySelectorAll('[target]').length,
         title: document.title
       };
     })()`);
-    const total = info.entries + info.notices;
-    let good = info.crumb === sec.name && info.h1 === sec.name && info.lead.length > 4 && info.title.indexOf(sec.name) === 0;
-    if (sec.items > 0) good = good && total === sec.items && !info.empty;
-    else {
-      good = good && total === 0 && info.empty && info.emptyTitle.indexOf('内容筹备中，敬请期待') >= 0 &&
-        info.emptyChips === 7 && info.backHome;
+    let good = info.crumb === sec.name && info.h1 === sec.name && info.lead.length > 4 &&
+      info.title.indexOf(sec.name) === 0 && info.targets === 0;
+    let label = '';
+    if (sec.layout === 'about') {
+      good = good && info.aboutPage && info.aboutBlocks === 4 && !info.empty && info.entries === 0 && info.badge === '站点介绍';
+      label = '站点介绍页 4 节';
+    } else if (sec.items > 0) {
+      good = good && info.entries === sec.items && !info.empty && info.badge === sec.items + ' 项内容';
+      label = '条目 ' + info.entries + '/' + sec.items;
+    } else {
+      good = good && info.entries === 0 && info.empty && info.emptyTitle.indexOf('内容筹备中，敬请期待') >= 0 &&
+        info.emptyChips === 7 && info.backHome && info.badge === '内容筹备中';
+      label = '空状态占位（7 个其他版块入口）';
     }
-    check('#' + sec.id + ' ' + sec.name + '：标题/条目 ' + total + '/' + sec.items + (sec.items ? '' : '（空状态占位）') + ' + 无报错',
-      good && routeErrors.length === 0, JSON.stringify(info) + ' ' + routeErrors.join(' | '));
+    check('#' + sec.id + ' ' + sec.name + '：' + label + ' + 无报错', good && routeErrors.length === 0,
+      JSON.stringify(info) + ' ' + routeErrors.join(' | '));
   }
 
-  /* ---------- 7. 工具版块：2 条目 + 外链属性 + 内置工具入口 ---------- */
+  /* ---------- 8. 工具版块：2 条目 + 外链属性 + 内置工具入口 ---------- */
   console.log('\n── 工具版块（#/s/tools）');
   await goto(BASE + '#/s/tools');
   const toolsInfo = await evaluate(`(function () {
@@ -410,21 +538,32 @@ try {
       linkHref: link ? link.getAttribute('href') : null,
       linkTarget: link ? link.getAttribute('target') : null,
       linkRel: link ? link.getAttribute('rel') : null,
+      linkAria: link ? link.getAttribute('aria-label') : null,
       linkText: link ? link.textContent : '',
       toolHref: tool ? tool.getAttribute('href') : null,
-      toolText: tool ? tool.textContent : ''
+      toolTarget: tool ? tool.getAttribute('target') : null,
+      toolText: tool ? tool.textContent : '',
+      allTargets: document.querySelectorAll('[target]').length,
+      blankAnchors: document.querySelectorAll('a[target="_blank"]').length
     };
   })()`);
   check('工具版块共 2 条目（1 外链 + 1 内置工具）',
     toolsInfo.n === 2 && toolsInfo.linkCount === 1 && toolsInfo.toolCount === 1, JSON.stringify(toolsInfo));
-  check('外链条目 href 严格等于给定 URL，且有 target=_blank / rel=noopener noreferrer',
-    toolsInfo.linkHref === URL_SCORE && toolsInfo.linkTarget === '_blank' &&
-    /noopener/.test(toolsInfo.linkRel || '') && /noreferrer/.test(toolsInfo.linkRel || ''), JSON.stringify(toolsInfo));
-  check('外链条目卡片上标注「外部链接」', toolsInfo.linkText.indexOf('外部链接') >= 0 && toolsInfo.linkText.indexOf('成绩查询系统方案') >= 0,
-    toolsInfo.linkText.slice(0, 60));
+  check('外链条目 href 严格等于给定 URL，且没有 target / rel（当前页打开）',
+    toolsInfo.linkHref === URL_SCORE && toolsInfo.linkTarget === null && toolsInfo.linkRel === null,
+    JSON.stringify(toolsInfo));
+  check('外链卡片文案：外部链接 + 当前页打开（不写新窗口、不写空白页）',
+    toolsInfo.linkText.indexOf('外部链接') >= 0 && toolsInfo.linkText.indexOf('当前页打开') >= 0 &&
+    toolsInfo.linkText.indexOf('新窗口') < 0 && toolsInfo.linkText.indexOf('成绩查询系统方案') >= 0,
+    toolsInfo.linkText.slice(0, 80));
+  check('外链 aria-label 写明在当前页面打开',
+    (toolsInfo.linkAria || '').indexOf('当前页面打开') >= 0, toolsInfo.linkAria);
+  check('工具版块内没有任何 target / target=_blank 链接',
+    toolsInfo.allTargets === 0 && toolsInfo.blankAnchors === 0, toolsInfo.allTargets);
   check('内置工具条目指向 #/t/browser-support 且标明内置工具',
-    toolsInfo.toolHref === '#/t/browser-support' && toolsInfo.toolText.indexOf('浏览器功能支持检测') >= 0 &&
-    toolsInfo.toolText.indexOf('内置工具') >= 0, JSON.stringify(toolsInfo));
+    toolsInfo.toolHref === '#/t/browser-support' && toolsInfo.toolTarget === null &&
+    toolsInfo.toolText.indexOf('浏览器功能支持检测') >= 0 && toolsInfo.toolText.indexOf('内置工具') >= 0,
+    JSON.stringify(toolsInfo));
 
   const clickRes = await evaluate(`(function () {
     var a = document.querySelector('#entry-list .entry-link');
@@ -436,8 +575,9 @@ try {
     rec.hashAfter = location.hash;
     return rec;
   })()`);
-  check('点击外链不被 SPA 拦截（未被 preventDefault，当前路由不变）',
-    clickRes.prevented === false && clickRes.hashAfter === '#/s/tools' && clickRes.hashBefore === '#/s/tools', JSON.stringify(clickRes));
+  check('点击外链不被 SPA 拦截（未被 preventDefault，hash 仍停在 #/s/tools）',
+    clickRes.prevented === false && clickRes.hashAfter === '#/s/tools' && clickRes.hashBefore === '#/s/tools',
+    JSON.stringify(clickRes));
 
   const enterTool = await evaluate(`(function () {
     document.querySelector('#entry-list .entry-tool').click();
@@ -457,7 +597,7 @@ try {
     enterTool.crumb === '浏览器功能支持检测' && enterTool.toolCrumbLink === '工具', JSON.stringify(enterTool));
   check('工具版块 → 工具页全程无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
-  /* ---------- 8. 内置工具页：浏览器功能支持检测 ---------- */
+  /* ---------- 9. 内置工具页：浏览器功能支持检测 ---------- */
   console.log('\n── 浏览器功能支持检测（#/t/browser-support）');
   await goto(BASE + '#/t/browser-support');
   const bs = await evaluate(`(function () {
@@ -470,21 +610,24 @@ try {
       env: document.querySelectorAll('.env-item').length,
       rateText: (document.querySelector('.bs-pill.rate .l') || {}).textContent || '',
       loadErr: !!document.querySelector('.load-error'),
-      h1: (document.querySelector('.tool-page h1') || {}).textContent || ''
+      h1: (document.querySelector('.tool-page h1') || {}).textContent || '',
+      targets: document.querySelectorAll('[target]').length
     };
   })()`);
-  check('检测页正常渲染：汇总 4 pill、4 组、≥40 项、环境信息 ≥15 条',
-    bs.ws && bs.items >= 40 && bs.groups === 4 && bs.pills === 4 && bs.env >= 15 && !bs.loadErr,
+  check('检测页正常渲染：汇总 4 pill、4 组、' + BS_ITEM_COUNT + ' 项、环境信息 ≥15 条',
+    bs.ws && bs.items === BS_ITEM_COUNT && bs.groups === 4 && bs.pills === 4 && bs.env >= 15 && !bs.loadErr,
     JSON.stringify(bs));
-  check('检测页标题与汇总文案正确', bs.h1 === '浏览器功能支持检测' && bs.rateText.indexOf('综合支持率') >= 0, bs.h1 + ' | ' + bs.rateText);
+  check('检测页标题与汇总文案正确', bs.h1 === '浏览器功能支持检测' && bs.rateText.indexOf('综合支持率') >= 0,
+    bs.h1 + ' | ' + bs.rateText);
   const redetect = await evaluate(`(function () {
     var okClick = __t.clickText('重新检测');
     return { okClick: okClick, items: document.querySelectorAll('.bs-item').length, pills: document.querySelectorAll('.bs-pill').length };
   })()`);
-  check('「重新检测」可重复执行', redetect.okClick && redetect.items >= 40 && redetect.pills === 4, JSON.stringify(redetect));
+  check('「重新检测」可重复执行（仍 ' + BS_ITEM_COUNT + ' 项 / 4 pill）',
+    redetect.okClick && redetect.items === BS_ITEM_COUNT && redetect.pills === 4, JSON.stringify(redetect));
   check('检测页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
-  /* ---------- 9. 英语版块 ---------- */
+  /* ---------- 10. 英语版块 ---------- */
   console.log('\n── 英语版块（#/s/english）');
   await goto(BASE + '#/s/english');
   const en = await evaluate(`(function () {
@@ -494,17 +637,33 @@ try {
       href: link ? link.getAttribute('href') : null,
       target: link ? link.getAttribute('target') : null,
       rel: link ? link.getAttribute('rel') : null,
-      text: link ? link.textContent : ''
+      text: link ? link.textContent : '',
+      allTargets: document.querySelectorAll('[target]').length
     };
   })()`);
-  check('英语版块 1 条目，外链 href 严格等于给定 URL + target/rel 正确',
-    en.count === 1 && en.href === URL_WORD && en.target === '_blank' && /noopener/.test(en.rel || '') && /noreferrer/.test(en.rel || ''),
+  check('英语版块 1 条目，外链 href 严格等于给定 URL，无 target / rel',
+    en.count === 1 && en.href === URL_WORD && en.target === null && en.rel === null && en.allTargets === 0,
     JSON.stringify(en));
-  check('英语条目文案含方案名与「外部链接」',
-    en.text.indexOf('静态单词查询网页实施方案') >= 0 && en.text.indexOf('外部链接') >= 0, en.text.slice(0, 80));
+  check('英语条目文案含方案名与「外部链接」「当前页打开」',
+    en.text.indexOf('静态单词查询网页实施方案') >= 0 && en.text.indexOf('外部链接') >= 0 &&
+    en.text.indexOf('当前页打开') >= 0, en.text.slice(0, 80));
+  const enClick = await evaluate(`(function () {
+    var a = document.querySelector('#entry-list .entry-link');
+    var rec = { prevented: null, hashBefore: location.hash };
+    function spy(e) { rec.prevented = e.defaultPrevented; e.preventDefault(); }
+    document.addEventListener('click', spy, false);
+    a.click();
+    document.removeEventListener('click', spy, false);
+    rec.hashAfter = location.hash;
+    return rec;
+  })()`);
+  check('点英语外链不被 SPA 拦截（未 preventDefault，hash 仍停在 #/s/english）',
+    enClick.prevented === false && enClick.hashAfter === '#/s/english' && enClick.hashBefore === '#/s/english',
+    JSON.stringify(enClick));
+  check('英语版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
-  /* ---------- 10. 最近打开 ---------- */
-  console.log('\n── 最近打开（最多 6 条，localStorage 持久化）');
+  /* ---------- 11. 最近打开（含旧 notice 记录兼容） ---------- */
+  console.log('\n── 最近打开（最多 6 条，localStorage 持久化，旧 notice 记录丢弃）');
   await goto(BASE + '#/');
   const recent = await evaluate(`(function () {
     var items = [].slice.call(document.querySelectorAll('#recent-list .recent-item'));
@@ -525,14 +684,65 @@ try {
     recent.hrefs.some((h) => h.indexOf('#/s/') === 0) && recent.hrefs.some((h) => h.indexOf('#/t/') === 0),
     JSON.stringify(recent.hrefs));
 
-  /* ---------- 11. 未知路由容错 ---------- */
-  console.log('\n── 未知版块 / 未知路由 / 未知工具');
+  // 旧数据兼容：记录里含已取消的 notice 版块，读取时丢弃并清理
+  await goto(BASE + '#/s/tools');
+  const legacy = await evaluate(`(function () {
+    try {
+      localStorage.setItem('toolhub.recent.v2', JSON.stringify([
+        { type: 'section', id: 'notice' },
+        { type: 'section', id: 'about' },
+        { type: 'section', id: 'no-such-section' },
+        { type: 'tool', id: 'no-such-tool' }
+      ]));
+    } catch (e) { return { okWrite: false }; }
+    location.hash = '#/';
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        var labels = [].slice.call(document.querySelectorAll('#recent-list .recent-item')).map(function (a) { return a.textContent; });
+        resolve({ okWrite: true, labels: labels, homeHash: location.hash });
+      }, 260);
+    });
+  })()`);
+  const legacyAfter = await evaluate(`(function () {
+    // 触发一次写入（访问版块会 pushRecent），让失效记录被真正清理回 localStorage
+    return new Promise(function (resolve) {
+      location.hash = '#/s/about';
+      setTimeout(function () {
+        var stored = [];
+        try { stored = JSON.parse(localStorage.getItem('toolhub.recent.v2') || '[]'); } catch (e) {}
+        location.hash = '#/';
+        setTimeout(function () {
+          resolve({
+            stored: stored,
+            labels: [].slice.call(document.querySelectorAll('#recent-list .recent-item')).map(function (a) { return a.textContent; })
+          });
+        }, 240);
+      }, 240);
+    });
+  })()`);
+  check('旧记录里的 notice 版块 / 不存在的版块与工具在首页被丢弃（不显示「公告」）',
+    legacy.okWrite && legacy.homeHash === '#/' && legacy.labels.join('|').indexOf('公告') < 0 &&
+    legacy.labels.length === 1 && legacy.labels[0].indexOf('关于') >= 0, JSON.stringify(legacy));
+  check('清理后的最近打开只保留有效记录（about），失效 id 不落盘',
+    legacyAfter.stored.length === 1 && legacyAfter.stored[0].type === 'section' && legacyAfter.stored[0].id === 'about' &&
+    legacyAfter.labels.length === 1 && legacyAfter.labels[0].indexOf('公告') < 0, JSON.stringify(legacyAfter));
+
+  /* ---------- 12. 未知路由容错（含已取消的 #/s/notice） ---------- */
+  console.log('\n── 未知版块 / 已取消的 notice 版块 / 未知路由 / 未知工具');
   await goto(BASE + '#/s/no-such-section');
   await sleep(250);
   let r = await evaluate(`(function () {
-    return { hash: location.hash, cards: document.querySelectorAll('#section-grid .section-card').length, toast: document.getElementById('toast-region').textContent.trim() };
+    return { hash: location.hash, cards: document.querySelectorAll('#section-grid .section-card').length, board: !!document.getElementById('notice-board'), toast: document.getElementById('toast-region').textContent.trim() };
   })()`);
-  check('未知版块 id 回首页并提示', r.hash === '#/' && r.cards === 8 && r.toast.length > 0, JSON.stringify(r));
+  check('未知版块 id 回首页并提示', r.hash === '#/' && r.cards === 8 && r.board && r.toast.length > 0, JSON.stringify(r));
+
+  await goto(BASE + '#/s/notice');
+  await sleep(250);
+  r = await evaluate(`(function () {
+    return { hash: location.hash, cards: document.querySelectorAll('#section-grid .section-card').length, board: !!document.getElementById('notice-board'), toast: document.getElementById('toast-region').textContent.trim(), h1: document.querySelectorAll('.section-page h1').length };
+  })()`);
+  check('#/s/notice 视为未知路由 → 回首页并 toast（不再渲染公告版块）',
+    r.hash === '#/' && r.cards === 8 && r.board && r.toast.indexOf('未找到版块') >= 0 && r.h1 === 0, JSON.stringify(r));
 
   await goto(BASE + '#/whatever/page');
   await sleep(250);
@@ -552,14 +762,14 @@ try {
   await goto(BASE + '#main');
   await sleep(200);
   r = await evaluate(`(function () {
-    return { hash: location.hash, cards: document.querySelectorAll('#section-grid .section-card').length };
+    return { hash: location.hash, cards: document.querySelectorAll('#section-grid .section-card').length, board: !!document.getElementById('notice-board') };
   })()`);
-  check('带 #main 直开也能渲染首页（跳过导航容错）', r.cards === 8 && r.hash === '#/', JSON.stringify(r));
+  check('带 #main 直开也能渲染首页（跳过导航容错）', r.cards === 8 && r.hash === '#/' && r.board, JSON.stringify(r));
 
-  /* ---------- 12. 窄屏（390×844） ---------- */
+  /* ---------- 13. 窄屏（390×844） ---------- */
   console.log('\n── 移动端 390×844 无横向溢出');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  for (const hash of ['#/', '#/s/notice', '#/s/tools', '#/s/english', '#/s/physics', '#/t/browser-support']) {
+  for (const hash of ['#/', '#/s/about', '#/s/tools', '#/s/english', '#/s/physics', '#/t/browser-support']) {
     await goto(BASE + hash);
     const m = await evaluate(`(function () {
       var de = document.documentElement;
@@ -568,26 +778,70 @@ try {
     check('390px ' + hash + ' 无横向溢出（' + m.sw + ' ≤ ' + m.iw + '）', m.sw <= m.iw + 1, JSON.stringify(m));
   }
   await goto(BASE + '#/');
-  const mSearch = await evaluate(`(function () {
-    __t.set('search-input', '方案');
+  const mHome = await evaluate(`(function () {
+    var b = document.getElementById('notice-board').getBoundingClientRect();
     var de = document.documentElement;
-    return { sw: de.scrollWidth, iw: window.innerWidth, rows: document.querySelectorAll('#search-results .result-item').length };
+    return {
+      sw: de.scrollWidth, iw: window.innerWidth,
+      items: document.querySelectorAll('#notice-board .notice-item').length,
+      left: b.left, right: b.right, width: b.width,
+      cards: document.querySelectorAll('#section-grid .section-card').length
+    };
   })()`);
-  check('390px 搜索结果无横向溢出', mSearch.sw <= mSearch.iw + 1 && mSearch.rows >= 1, JSON.stringify(mSearch));
+  check('390px 首页公告大框完整落在视口内（3 条公告、8 卡片、不溢出）',
+    mHome.sw <= mHome.iw + 1 && mHome.items === 3 && mHome.cards === 8 &&
+    mHome.left >= 0 && mHome.right <= mHome.iw + 1 && mHome.width < mHome.iw, JSON.stringify(mHome));
+  await goto(BASE + '#/s/about');
+  const mAbout = await evaluate(`(function () {
+    var de = document.documentElement;
+    var links = [].slice.call(document.querySelectorAll('#about-links .about-link'));
+    return {
+      sw: de.scrollWidth, iw: window.innerWidth,
+      links: links.length,
+      overflowLinks: links.filter(function (a) { return a.getBoundingClientRect().right > window.innerWidth + 1; }).length,
+      guideCols: getComputedStyle(document.getElementById('about-guide')).gridTemplateColumns.split(' ').length
+    };
+  })()`);
+  check('390px 关于页：链接不溢出、版块导览单列',
+    mAbout.sw <= mAbout.iw + 1 && mAbout.links === 2 && mAbout.overflowLinks === 0 && mAbout.guideCols === 1, JSON.stringify(mAbout));
   await send('Emulation.clearDeviceMetricsOverride');
 
-  /* ---------- 13. file:// 直开 ---------- */
+  /* ---------- 14. file:// 直开 ---------- */
   console.log('\n── file:// 双击直开');
   const fileBase = pathToFileURL(path.join(ROOT, 'index.html')).href;
   await goto(fileBase + '#/');
   const f1 = await evaluate(`(function () {
+    var cards = [].slice.call(document.querySelectorAll('#section-grid .section-card'));
     return {
-      cards: document.querySelectorAll('#section-grid .section-card').length,
-      names: [].slice.call(document.querySelectorAll('#section-grid .sec-name')).map(function (e) { return e.textContent; })
+      cards: cards.length,
+      names: cards.map(function (c) { return (c.querySelector('.sec-name') || {}).textContent || ''; }),
+      noticeItems: document.querySelectorAll('#notice-board .notice-item').length,
+      noticeText: (document.getElementById('notice-board') || {}).textContent || '',
+      inputs: document.querySelectorAll('input').length,
+      targets: document.querySelectorAll('[target]').length
     };
   })()`);
-  check('file:// 首页 8 张版块卡片', f1.cards === 8 && f1.names.join(',') === SECTIONS.map((s) => s.name).join(','), JSON.stringify(f1));
+  check('file:// 首页 8 张版块卡片（关于第一）',
+    f1.cards === 8 && f1.names.join(',') === SECTIONS.map((s) => s.name).join(','), JSON.stringify(f1.names));
+  check('file:// 首页公告大框 3 条公告、无搜索框、无 target',
+    f1.noticeItems === 3 && f1.noticeText.indexOf(NOTICE_SNIPPETS[0]) >= 0 && f1.inputs === 0 && f1.targets === 0,
+    JSON.stringify({ n: f1.noticeItems, inputs: f1.inputs }));
   check('file:// 首页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  await goto(fileBase + '#/s/about');
+  const fAbout = await evaluate(`(function () {
+    var links = [].slice.call(document.querySelectorAll('#about-links .about-link'));
+    return {
+      blocks: document.querySelectorAll('.about-page .about-block').length,
+      guide: document.querySelectorAll('#about-guide .guide-item').length,
+      hrefs: links.map(function (a) { return a.getAttribute('href'); }),
+      targets: links.map(function (a) { return a.getAttribute('target'); })
+    };
+  })()`);
+  check('file:// 关于页 4 节 + 8 版块导览 + 2 条相关链接（无 target）',
+    fAbout.blocks === 4 && fAbout.guide === 8 && fAbout.hrefs.indexOf(URL_REPO) >= 0 &&
+    fAbout.hrefs.indexOf(URL_SITE) >= 0 && fAbout.targets.every((t) => t === null), JSON.stringify(fAbout));
+  check('file:// 关于页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
   await goto(fileBase + '#/s/tools');
   const f2 = await evaluate(`(function () {
@@ -598,8 +852,8 @@ try {
       target: link ? link.getAttribute('target') : null
     };
   })()`);
-  check('file:// 工具版块 2 条目且外链 href 正确',
-    f2.entries === 2 && f2.href === URL_SCORE && f2.target === '_blank', JSON.stringify(f2));
+  check('file:// 工具版块 2 条目且外链 href 正确、无 target',
+    f2.entries === 2 && f2.href === URL_SCORE && f2.target === null, JSON.stringify(f2));
   check('file:// 工具版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
   await goto(fileBase + '#/t/browser-support');
@@ -612,7 +866,8 @@ try {
       pills: document.querySelectorAll('.bs-pill').length
     };
   })()`);
-  check('file:// 浏览器检测页可用（≥40 项、4 组、4 pill）', f3.ws && f3.items >= 40 && f3.groups === 4 && f3.pills === 4, JSON.stringify(f3));
+  check('file:// 浏览器检测页可用（' + BS_ITEM_COUNT + ' 项、4 组、4 pill）',
+    f3.ws && f3.items === BS_ITEM_COUNT && f3.groups === 4 && f3.pills === 4, JSON.stringify(f3));
   check('file:// 检测页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 } catch (e) {
   failed++;

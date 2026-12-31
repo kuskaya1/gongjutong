@@ -1,8 +1,10 @@
 /*
- * 工具通 · 应用外壳 v2
- * 职责：主题切换 / hash 路由（#/、#/s/<sectionId>、#/t/<toolId>）/ 首页 8 版块 / 跨版块搜索 /
- *       最近打开 / 版块页与条目渲染 / 工具挂载与清理
- * 数据来源：ToolHub.sections（assets/js/sections.js）与 ToolHub.tools（各工具 register）
+ * 工具通 · 应用外壳 v3
+ * 职责：主题切换 / hash 路由（#/、#/s/<sectionId>、#/t/<toolId>）/ 首页（hero + 公告大框 + 8 版块卡片）/
+ *       最近打开 / 版块页（含「关于」页）与条目渲染 / 工具挂载与清理
+ * 数据来源：ToolHub.notices / ToolHub.sections / ToolHub.about（assets/js/sections.js）
+ *          与 ToolHub.tools（各工具 register）
+ * 说明：全站没有搜索框，也没有全局 click 拦截——外链是普通 <a>，在当前页面由浏览器默认行为打开。
  */
 (function (g) {
   'use strict';
@@ -87,7 +89,7 @@
         if (!type) continue;
         var id = typeof e.id === 'string' ? e.id : '';
         if (!id) continue;
-        // 失效记录（版块/工具已删除）直接丢弃
+        // 失效记录（版块/工具已删除，如 v2 的 notice 版块）直接丢弃
         if (type === 'section' && !ToolHub.getSection(id)) continue;
         if (type === 'tool' && !ToolHub.getTool(id)) continue;
         var key = type + ':' + id;
@@ -121,32 +123,21 @@
     }
   }
 
-  function searchSvg() {
-    var NS = 'http://www.w3.org/2000/svg';
-    var svg = doc.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('class', 'search-icon');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    var circle = doc.createElementNS(NS, 'circle');
-    circle.setAttribute('cx', '11');
-    circle.setAttribute('cy', '11');
-    circle.setAttribute('r', '7');
-    var line = doc.createElementNS(NS, 'path');
-    line.setAttribute('d', 'M20 20l-3.7-3.7');
-    svg.appendChild(circle);
-    svg.appendChild(line);
-    return svg;
+  function breadcrumb(items) {
+    var kids = [];
+    items.forEach(function (it, i) {
+      if (i > 0) kids.push(u.el('span', { class: 'sep', 'aria-hidden': 'true' }, '/'));
+      if (it.href) kids.push(u.el('a', { href: it.href, text: it.text }));
+      else kids.push(u.el('span', { 'aria-current': 'page', text: it.text }));
+    });
+    return u.el('nav', { class: 'breadcrumb', 'aria-label': '面包屑' }, kids);
   }
 
-  // 版块卡片右下角的条目徽标文案
+  // 版块卡片右下角的徽标文案
   function sectionBadge(sec) {
+    if (sec.layout === 'about') return { text: '关于本站', soon: false };
     var n = sec.items ? sec.items.length : 0;
     if (!n) return { text: '筹备中', soon: true };
-    if (sec.id === 'notice') return { text: n + ' 条公告', soon: false };
     return { text: n + ' 项', soon: false };
   }
 
@@ -171,37 +162,45 @@
     );
   }
 
-  // 搜索结果行：所属版块 + 条目名 + 打开方式
-  var KIND_LABEL = { section: '版块', link: '外部链接', tool: '内置工具', notice: '公告' };
-  var KIND_HOWTO = { section: '进入版块', link: '新窗口打开', tool: '站内页面', notice: '查看公告' };
+  // 单条公告（首页公告大框内逐条直接呈现，不折叠、不跳转也能读完）
+  function noticeItem(n) {
+    var kids = [
+      u.el('div', { class: 'notice-top' },
+        u.el('span', { class: 'badge info', text: n.tag || '公告' }),
+        u.el('time', { class: 'notice-date', datetime: n.date || null, text: n.date || '' })
+      ),
+      u.el('h3', { class: 'notice-title', text: n.title }),
+      u.el('p', { class: 'notice-text', text: n.desc || '' })
+    ];
+    if (n.route) kids.push(u.el('a', { class: 'notice-link', href: n.route }, n.routeLabel || '查看 →'));
+    return u.el('li', { class: 'notice-item', 'data-notice': n.id }, kids);
+  }
 
-  function resultRow(res) {
-    // 外链走浏览器默认行为：新窗口打开，不由 SPA 路由接管
-    var attrs = {
-      class: 'result-link',
-      href: res.href,
-      target: res.external ? '_blank' : null,
-      rel: res.external ? 'noopener noreferrer' : null
-    };
-    var metaKids = [];
-    if (res.type === 'item') metaKids.push(u.el('span', { class: 'badge info', text: res.sectionName }));
-    var kindLabel = KIND_LABEL[res.openKind] || '条目';
-    // 公告条目的版块名与类型名相同，避免出现两个重复徽标
-    if (!(res.type === 'item' && kindLabel === res.sectionName)) {
-      metaKids.push(u.el('span', { class: 'badge', text: kindLabel }));
+  // 首页公告大框：居中、独立于 8 张版块卡片，直接列出全部公告
+  function noticeBoard() {
+    var list = ToolHub.notices || [];
+    if (!list.length) return null;
+    var latest = '';
+    for (var i = 0; i < list.length; i++) {
+      var d = String(list[i].date || '');
+      if (d > latest) latest = d;
     }
-    metaKids.push(u.el('span', { class: 'result-howto', text: (KIND_HOWTO[res.openKind] || '') + (res.external ? ' ↗' : '') }));
-
-    return u.el('li', { class: 'result-item', 'data-kind': res.openKind, 'data-section': res.sectionId },
-      u.el('a', attrs,
-        u.el('span', { class: 'result-icon', 'aria-hidden': 'true', text: res.sectionIcon }),
-        u.el('span', { class: 'result-main' },
-          u.el('span', { class: 'result-title', text: res.title }),
-          u.el('span', { class: 'result-desc', text: res.desc || '' }),
-          u.el('span', { class: 'result-meta' }, metaKids)
+    return u.el('section', {
+      class: 'notice-board tone-amber',
+      id: 'notice-board',
+      'aria-labelledby': 'notice-board-title'
+    },
+      u.el('header', { class: 'notice-board-head' },
+        u.el('h2', { class: 'notice-board-title', id: 'notice-board-title' },
+          u.el('span', { 'aria-hidden': 'true', text: '📣' }),
+          '公告'
         ),
-        u.el('span', { class: 'result-go', 'aria-hidden': 'true', text: '→' })
-      )
+        u.el('span', {
+          class: 'notice-board-meta',
+          text: '最新更新 ' + (latest || '—') + ' · 共 ' + list.length + ' 条'
+        })
+      ),
+      u.el('ul', { class: 'notice-list', id: 'notice-list' }, list.map(noticeItem))
     );
   }
 
@@ -213,64 +212,24 @@
     setTitle('');
     u.clear(view);
 
-    var home = { query: '' };
     var recentItems = getRecent();
     var totalEntries = 0;
     ToolHub.sections.forEach(function (sec) { totalEntries += sec.items ? sec.items.length : 0; });
-
-    /* ----- 搜索框 ----- */
-    var searchInput = u.el('input', {
-      type: 'search',
-      id: 'search-input',
-      class: 'search-input',
-      placeholder: '搜索版块与条目：成绩、单词、浏览器、公告…',
-      autocomplete: 'off',
-      autocapitalize: 'off',
-      spellcheck: 'false',
-      'aria-label': '跨版块搜索内容',
-      'aria-controls': 'section-grid'
-    });
-    var searchClear = u.el('button', {
-      type: 'button', class: 'search-clear', 'aria-label': '清空搜索', title: '清空搜索'
-    }, '✕');
-    var searchBox = u.el('div', { class: 'search-box' },
-      searchSvg(), searchInput,
-      u.el('kbd', { class: 'search-kbd', 'aria-hidden': 'true' }, '/'),
-      searchClear
-    );
+    var noticeCount = (ToolHub.notices || []).length;
 
     var hero = u.el('section', { class: 'hero' },
       u.el('span', { class: 'hero-badge' }, '纯前端 · 零依赖 · 数据不上传'),
       u.el('h1', {}, '按版块找内容，', u.el('span', { class: 'accent' }, '一站直达')),
       u.el('p', { class: 'hero-sub' },
-        '工具通按 8 个版块组织内容：公告、工具、语文、数学、英语、物理、化学、地理。站内工具在你的浏览器本地运行，外部方案在新窗口打开。'),
-      searchBox,
-      u.el('p', { class: 'search-hint' }, '跨版块搜索名称、描述与关键词；按 / 聚焦搜索框，按 Esc 清空。')
+        '工具通按 8 个版块组织内容：关于、工具、语文、数学、英语、物理、化学、地理。站内工具在你的浏览器本地运行，外部方案在当前页面打开。')
     );
 
-    /* ----- 搜索结果区（搜索时替换版块网格） ----- */
-    var resultCount = u.el('span', { class: 'section-count', id: 'search-count', 'aria-live': 'polite' });
-    var resultList = u.el('ul', { class: 'result-list', id: 'search-results' });
-    var searchEmpty = u.el('div', { class: 'empty', id: 'search-empty', hidden: true },
-      u.el('div', { class: 'empty-icon', 'aria-hidden': 'true' }, '🔍'),
-      u.el('div', { class: 'empty-title' }, '没有找到匹配的内容'),
-      u.el('p', { class: 'empty-text' }, '换个关键词试试，例如「成绩」「单词」「浏览器」「公告」；或清空搜索回到全部 8 个版块。'),
-      u.el('button', {
-        type: 'button', class: 'btn',
-        onclick: function () { setQuery(''); searchInput.focus(); }
-      }, '清空搜索')
-    );
-    var searchSection = u.el('section', {
-      class: 'home-section', id: 'search-section', 'aria-labelledby': 'search-title', hidden: true
-    },
-      u.el('div', { class: 'section-head' }, u.el('h2', { id: 'search-title' }, '搜索结果'), resultCount),
-      resultList,
-      searchEmpty
-    );
+    /* ----- 公告大框（居中，独立于版块卡片） ----- */
+    var board = noticeBoard();
 
     /* ----- 8 个版块卡片 ----- */
-    var grid = u.el('div', { class: 'section-grid', id: 'section-grid' });
-    ToolHub.sections.forEach(function (sec) { grid.appendChild(sectionCard(sec)); });
+    var grid = u.el('div', { class: 'section-grid', id: 'section-grid' },
+      ToolHub.sections.map(sectionCard));
 
     var sectionsSection = u.el('section', {
       class: 'home-section', id: 'sections-section', 'aria-labelledby': 'sections-title'
@@ -278,7 +237,8 @@
       u.el('div', { class: 'section-head' },
         u.el('h2', { id: 'sections-title' }, '全部版块'),
         u.el('span', { class: 'section-count', id: 'section-count' },
-          ToolHub.sections.length + ' 个版块 · ' + totalEntries + ' 条内容')
+          ToolHub.sections.length + ' 个版块 · ' + totalEntries + ' 条内容' +
+          (noticeCount ? ' · ' + noticeCount + ' 条公告' : ''))
       ),
       grid
     );
@@ -320,93 +280,109 @@
       recentSection.hidden = recentItems.length === 0;
     }
 
-    /* ----- 搜索应用 ----- */
-    function apply() {
-      var q = home.query.trim();
-      var searching = q.length > 0;
-      searchBox.classList.toggle('has-value', searching);
-
-      if (!searching) {
-        searchSection.hidden = true;
-        sectionsSection.hidden = false;
-        recentSection.hidden = recentItems.length === 0;
-        return;
-      }
-
-      var list = ToolHub.searchSite(q);
-      sectionsSection.hidden = true;
-      recentSection.hidden = true;
-      searchSection.hidden = false;
-      u.clear(resultList);
-      for (var i = 0; i < list.length; i++) resultList.appendChild(resultRow(list[i]));
-      resultList.hidden = list.length === 0;
-      searchEmpty.hidden = list.length !== 0;
-      resultCount.textContent = '找到 ' + list.length + ' 条内容';
-    }
-
-    function setQuery(q) {
-      home.query = q;
-      if (searchInput.value !== q) searchInput.value = q;
-      apply();
-    }
-
-    searchInput.addEventListener('input', function () {
-      home.query = searchInput.value;
-      apply();
-    });
-    searchClear.addEventListener('click', function () {
-      setQuery('');
-      searchInput.focus();
-    });
-
-    function onKeydown(e) {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      var t = e.target;
-      var tag = t && t.tagName ? t.tagName.toLowerCase() : '';
-      var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable);
-      if (e.key === '/' && !typing) {
-        e.preventDefault();
-        searchInput.focus();
-        searchInput.select();
-      } else if (e.key === 'Escape' && doc.activeElement === searchInput) {
-        if (searchInput.value) setQuery('');
-        else searchInput.blur();
-      }
-    }
-    doc.addEventListener('keydown', onKeydown);
-
     view.appendChild(hero);
-    view.appendChild(searchSection);
+    if (board) view.appendChild(board);
     view.appendChild(sectionsSection);
     view.appendChild(recentSection);
-
     renderRecent();
-    apply();
+  }
 
-    state.cleanup = function () {
-      doc.removeEventListener('keydown', onKeydown);
-    };
+  /* ---------------- 关于页（#/s/about） ---------------- */
+
+  function aboutBlock(id, icon, title, kids) {
+    return u.el('section', { class: 'panel about-block', id: id },
+      u.el('h2', { class: 'about-h' },
+        u.el('span', { class: 'about-h-icon', 'aria-hidden': 'true', text: icon }),
+        title
+      ),
+      kids
+    );
+  }
+
+  function aboutContent() {
+    var about = ToolHub.about || {};
+    var wrap = u.el('div', { class: 'about-page', id: 'about-page' });
+
+    /* ① 站点定位 */
+    var introKids = (about.intro || []).map(function (p) {
+      return u.el('p', { class: 'about-p', text: p });
+    });
+    if (about.highlights && about.highlights.length) {
+      introKids.push(u.el('ul', { class: 'about-highlights' }, about.highlights.map(function (h) {
+        return u.el('li', { class: 'about-hl' },
+          u.el('div', { class: 'about-hl-title' },
+            u.el('span', { 'aria-hidden': 'true', text: h.icon || '·' }),
+            u.el('span', { text: h.title })
+          ),
+          u.el('p', { class: 'about-hl-text', text: h.text })
+        );
+      })));
+    }
+    wrap.appendChild(aboutBlock('about-intro', '🎯', '站点定位', introKids));
+
+    /* ② 版块导览（由 ToolHub.sections 生成，不重复维护） */
+    var guide = u.el('ul', { class: 'guide-list', id: 'about-guide' }, ToolHub.sections.map(function (s) {
+      var current = s.id === 'about';
+      var inner = [
+        u.el('span', { class: 'guide-icon tone-' + s.tone, 'aria-hidden': 'true', text: s.icon }),
+        u.el('span', { class: 'guide-main' },
+          u.el('span', { class: 'guide-name', text: current ? s.name + '（当前页）' : s.name }),
+          u.el('span', { class: 'guide-desc', text: s.desc })
+        )
+      ];
+      if (current) {
+        return u.el('li', { class: 'guide-cell' },
+          u.el('span', { class: 'guide-item is-current', 'aria-current': 'page', 'data-section': s.id }, inner));
+      }
+      return u.el('li', { class: 'guide-cell' },
+        u.el('a', { class: 'guide-item', href: '#/s/' + s.id, 'data-section': s.id, title: '前往「' + s.name + '」版块' }, inner));
+    }));
+    wrap.appendChild(aboutBlock('about-guide', '🧭', '版块导览', [
+      u.el('p', { class: 'about-p' }, '全站 8 个版块，点任意一项可直接前往：'),
+      guide
+    ]));
+
+    /* ③ 站点信息与更新记录 */
+    var infoKids = [
+      u.el('dl', { class: 'kv about-info' }, (about.info || []).map(function (row) {
+        return [u.el('dt', { text: row.k }), u.el('dd', { text: row.v })];
+      }))
+    ];
+    if (about.changelog && about.changelog.length) {
+      infoKids.push(u.el('h3', { class: 'about-sub' }, '更新记录'));
+      infoKids.push(u.el('ol', { class: 'changelog', id: 'about-changelog' }, about.changelog.map(function (c) {
+        return u.el('li', { class: 'changelog-item' },
+          u.el('span', { class: 'changelog-ver', text: c.version }),
+          u.el('span', { class: 'changelog-date', text: c.date }),
+          u.el('span', { class: 'changelog-text', text: c.text })
+        );
+      })));
+    }
+    wrap.appendChild(aboutBlock('about-info', '📋', '站点信息与更新记录', infoKids));
+
+    /* ④ 相关链接（当前页面打开，不设 target） */
+    var linkKids = [
+      u.el('p', { class: 'about-p' }, '以下链接均在当前页面打开：'),
+      u.el('div', { class: 'about-links', id: 'about-links' }, (about.links || []).map(function (l) {
+        return u.el('a', { class: 'about-link', href: l.url, 'data-link': l.label },
+          u.el('span', { class: 'about-link-icon', 'aria-hidden': 'true', text: l.icon || '🔗' }),
+          u.el('span', { class: 'about-link-main' },
+            u.el('span', { class: 'about-link-label', text: l.label }),
+            u.el('span', { class: 'about-link-url', text: l.url }),
+            l.desc ? u.el('span', { class: 'about-link-desc', text: l.desc }) : null
+          ),
+          u.el('span', { class: 'about-link-go', 'aria-hidden': 'true', text: '前往 ↗' })
+        );
+      }))
+    ];
+    wrap.appendChild(aboutBlock('about-links', '🔗', '相关链接', linkKids));
+
+    return wrap;
   }
 
   /* ---------------- 版块页 ---------------- */
 
   function entryNode(sec, item) {
-    /* 公告卡片 */
-    if (item.kind === 'notice') {
-      var kids = [
-        u.el('div', { class: 'notice-top' },
-          u.el('span', { class: 'badge info', text: item.tag || '公告' }),
-          u.el('span', { class: 'notice-date', text: item.date || '' })
-        ),
-        u.el('h3', { class: 'notice-title', text: item.title }),
-        u.el('p', { class: 'notice-text', text: item.desc || '' })
-      ];
-      if (item.route) {
-        kids.push(u.el('a', { class: 'notice-link', href: item.route }, item.routeLabel || '查看 →'));
-      }
-      return u.el('article', { class: 'notice-card', 'data-kind': 'notice', 'data-entry': item.id }, kids);
-    }
-
     /* 内置工具 */
     if (item.kind === 'tool') {
       var tool = ToolHub.getTool(item.toolId);
@@ -429,15 +405,13 @@
       );
     }
 
-    /* 外部链接：URL 原样写入 href（setAttribute），新窗口打开，不被 SPA 路由接管 */
+    /* 外部链接：URL 原样写入 href（setAttribute），不设 target —— 点击在当前页面打开，不由 SPA 路由接管 */
     return u.el('a', {
       class: 'entry-card entry-link',
       href: item.url,
-      target: '_blank',
-      rel: 'noopener noreferrer',
       'data-kind': 'link',
       'data-entry': item.id,
-      'aria-label': item.title + '（外部链接，在新窗口打开）'
+      'aria-label': item.title + '（外部链接，在当前页面打开）'
     },
       u.el('span', { class: 'entry-icon', 'aria-hidden': 'true', text: '📄' }),
       u.el('span', { class: 'entry-main' },
@@ -445,7 +419,7 @@
         u.el('span', { class: 'entry-desc', text: item.desc || '' }),
         u.el('span', { class: 'entry-meta' },
           u.el('span', { class: 'badge warn', text: '外部链接 ↗' }),
-          u.el('span', { class: 'badge', text: '新窗口打开' })
+          u.el('span', { class: 'badge', text: '当前页打开' })
         ),
         u.el('span', { class: 'entry-url', text: item.url })
       ),
@@ -463,30 +437,28 @@
     pushRecent('section', sec.id);
 
     var items = sec.items || [];
+    var isAbout = sec.layout === 'about';
     var page = u.el('article', { class: 'section-page tone-' + sec.tone });
 
-    page.appendChild(u.el('nav', { class: 'breadcrumb', 'aria-label': '面包屑' },
-      u.el('a', { href: '#/', text: '首页' }),
-      u.el('span', { class: 'sep', 'aria-hidden': 'true' }, '/'),
-      u.el('span', { 'aria-current': 'page', text: sec.name })
-    ));
+    page.appendChild(breadcrumb([{ href: '#/', text: '首页' }, { text: sec.name }]));
 
     var h1 = u.el('h1', { text: sec.name, tabindex: '-1' });
-    var countText = items.length
-      ? items.length + (sec.id === 'notice' ? ' 条公告' : ' 项内容')
-      : '内容筹备中';
+    var countText = isAbout ? '站点介绍' : (items.length ? items.length + ' 项内容' : '内容筹备中');
     page.appendChild(u.el('header', { class: 'section-hero' },
       u.el('span', { class: 'sec-icon', 'aria-hidden': 'true', text: sec.icon }),
       u.el('div', { class: 'grow' },
         h1,
         u.el('p', { class: 'section-lead', text: sec.desc }),
         u.el('div', { class: 'section-meta' },
-          u.el('span', { class: 'badge' + (items.length ? ' info' : ''), text: countText })
+          u.el('span', { class: 'badge' + (isAbout || items.length ? ' info' : ''), text: countText })
         )
       )
     ));
 
-    if (!items.length) {
+    if (isAbout) {
+      page.appendChild(aboutContent());
+      page.appendChild(u.el('div', { class: 'row mt-16' }, u.el('a', { class: 'btn', href: '#/' }, '← 返回首页')));
+    } else if (!items.length) {
       /* 空版块：占位 + 去其他版块入口 */
       var others = ToolHub.sections.filter(function (s) { return s.id !== sec.id; });
       page.appendChild(u.el('div', { class: 'empty', id: 'section-empty' },
@@ -501,7 +473,7 @@
               class: 'chip',
               href: '#/s/' + s.id,
               'data-section': s.id,
-              title: s.name + (n ? ' · ' + n + ' 条内容' : ' · 内容筹备中')
+              title: s.name + (s.layout === 'about' ? ' · 站点介绍' : (n ? ' · ' + n + ' 条内容' : ' · 内容筹备中'))
             },
               u.el('span', { 'aria-hidden': 'true', text: s.icon }),
               s.name,
@@ -513,8 +485,8 @@
         )
       ));
     } else {
-      var list = u.el('div', { class: 'entry-list', id: 'entry-list' });
-      items.forEach(function (item) { list.appendChild(entryNode(sec, item)); });
+      var list = u.el('div', { class: 'entry-list', id: 'entry-list' },
+        items.map(function (item) { return entryNode(sec, item); }));
       page.appendChild(list);
       page.appendChild(u.el('div', { class: 'row mt-16' }, u.el('a', { class: 'btn', href: '#/' }, '← 返回首页')));
     }
@@ -536,13 +508,11 @@
 
     var catName = ToolHub.categoryName(tool.category);
     var page = u.el('article', { class: 'tool-page' });
-    page.appendChild(u.el('nav', { class: 'breadcrumb', 'aria-label': '面包屑' },
-      u.el('a', { href: '#/', text: '首页' }),
-      u.el('span', { class: 'sep', 'aria-hidden': 'true' }, '/'),
-      u.el('a', { href: '#/s/tools', text: '工具' }),
-      u.el('span', { class: 'sep', 'aria-hidden': 'true' }, '/'),
-      u.el('span', { 'aria-current': 'page', text: tool.name })
-    ));
+    page.appendChild(breadcrumb([
+      { href: '#/', text: '首页' },
+      { href: '#/s/tools', text: '工具' },
+      { text: tool.name }
+    ]));
 
     var h1 = u.el('h1', { text: tool.name, tabindex: '-1' });
     var head = u.el('header', { class: 'tool-head' },

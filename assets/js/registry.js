@@ -1,16 +1,17 @@
 /*
  * 工具通 · 注册表与命名空间
  * 其他脚本通过 window.ToolHub 访问：register / tools / getTool / categories / categoryName。
- * 说明：站点的版块与条目数据在 assets/js/sections.js（ToolHub.sections / searchSite / getSection）。
+ * 说明：站点的公告、版块与关于页内容在 assets/js/sections.js
+ *       （ToolHub.notices / ToolHub.sections / ToolHub.about / getSection）。
  */
 (function (g) {
   'use strict';
 
   var ToolHub = g.ToolHub = g.ToolHub || {};
 
-  ToolHub.version = '2.0.0';
+  ToolHub.version = '3.0.0';
 
-  // 工具分类：仅用于工具页标注与「同类工具」，首页导航已改为 8 个版块（sections.js）
+  // 工具分类：仅用于工具页标注与「同类工具」，首页导航由 8 个版块构成（sections.js）
   ToolHub.categories = [
     { id: 'text', name: '文本', icon: '✍️' },
     { id: 'codec', name: '编码转换', icon: '🔄' },
