@@ -1,0 +1,170 @@
+# ============================================================================
+# 工具通（gongjutong）— GitHub Pages 自动部署
+# ----------------------------------------------------------------------------
+# 触发：push 到 main / 手动 workflow_dispatch
+# 链路：checkout →（尝试启用 + 探测 Pages）→ 打包整仓为 Pages 产物 → 部署
+# 站点：https://kuskaya1.github.io/gongjutong/
+#
+# 改这个文件之前先读下面 6 条，每条都对应一个线上踩过的坑：
+#
+# 1) 纯静态零构建：仓库根目录 = 站点根目录，没有 build 步骤，直接 path: '.'
+#    （如果哪天上层加了打包，才需要在这里插 build 并把 path 指向产物目录）
+#
+# 2) 上传整个仓库不会把 .git/.github 发到线上：upload-pages-artifact 内部是
+#    `tar --exclude=.git --exclude=.github`，两个目录被硬编码排除。所以不需要
+#    另建 staging 目录来"洗"文件，.github/workflows 里的内容也不会公开。
+#
+# 3) include-hidden-files: true 是必须的：该 action 从 v4 起默认丢弃所有点开头
+#    的隐藏文件（tar --exclude=.[^/]*），.nojekyll 会被悄悄丢掉且不报错。
+#    显式打开后 .nojekyll 会进产物，而 .git/.github 仍然被排除。
+#    注意：这也意味着仓库根下任何隐藏文件（.env 之类）都会被打包上线，
+#    本仓库只应有 .nojekyll，禁止把任何密钥文件放进仓库。
+#
+# 4) 权限三件套缺一不可：contents: read（检出代码）、pages: write（发布）、
+#    id-token: write（deploy-pages 走 OIDC 取部署令牌，缺了直接 401）。
+#
+# 5) configure-pages 的 enablement: true 需要「非 GITHUB_TOKEN」的凭据（官方
+#    action.yml 原文：This option requires a token other than `GITHUB_TOKEN`）。
+#    GITHUB_TOKEN 即使声明了 pages: write，也常被拒（Resource not accessible
+#    by integration），并会把整个 run 带红、部署 job 被跳过。所以这里给它加了
+#    continue-on-error，并且后面还有一条 gh api 兜底——启用成败不阻断构建，
+#    只在日志里留痕。
+#
+# 6) 首次上线若仓库从未启用过 Pages，任何工作流都无法替仓库所有者"点"这一步
+#    （GITHUB_TOKEN 没有 administration 权限）。此时部署 job 会报 404 并提示
+#    Ensure GitHub Pages has been enabled，处置方式是仓库所有者手工操作一次：
+#    Settings → Pages → Build and deployment → Source 选 "GitHub Actions"，
+#    保存后 Actions → Deploy to GitHub Pages → Re-run all jobs 即可。
+#    该操作只需一次；之后每次 push main 自动发布。
+# ============================================================================
+name: Deploy to GitHub Pages
+
+on:
+  # 只在 main 分支推送时发布。请确保仓库默认分支名为 main（不是 master），
+  # 否则工作流不会被触发——见 README「常见问题」。
+  push:
+    branches: [main]
+  # 允许在 Actions 页面手动触发（首次启用 Pages 后用来重跑，不用空提交）
+  workflow_dispatch:
+
+# GITHUB_TOKEN 的最小权限集，缺一不可（见文件头第 4 条）
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时刻只跑一个 Pages 部署；cancel-in-progress: false 是为了不打断
+# 正在进行的发布，避免线上出现半截站点（排队而不是互相踩）
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # --------------------------------------------------------------------------
+  # job 1：打包出可发布的静态产物（不接触线上环境，失败无副作用）
+  # --------------------------------------------------------------------------
+  build:
+    name: 打包 Pages 产物
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+        with:
+          # 静态站不需要历史，浅克隆更快
+          fetch-depth: 1
+
+      - name: 配置 Pages（尝试自动启用，失败不阻断）
+        # enablement: true 让 action 在 Pages 未启用时尝试调用建站 API。
+        # 官方说明该选项需要非 GITHUB_TOKEN 的凭据，实测常被拒——因此：
+        # continue-on-error 保证这一步红了也不会让它后面的步骤被跳过。
+        # 本步骤的 base_url/base_path 输出本工作流不使用（纯静态相对路径）。
+        continue-on-error: true
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
+      - name: 探测 Pages 启用状态（失败则走 REST 兜底，仅诊断不阻断）
+        id: pages_check
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          ENABLED=false
+
+          # ① 先看站点是否已经存在
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" > /tmp/pages.json 2>/tmp/pages.err; then
+            ENABLED=true
+            echo "Pages 已启用，当前配置："
+            cat /tmp/pages.json
+          else
+            # ② 不存在则自己调一次建站 API（build_type=workflow 即
+            #    "Source = GitHub Actions"）。这一步通常也会被 403 拒掉，
+            #    拒了不影响后续构建，只是需要人工开一次。
+            echo "Pages 尚未启用，尝试用 REST API 兜底启用（build_type=workflow）…"
+            if gh api -X POST "repos/${GITHUB_REPOSITORY}/pages" \
+                 -f build_type=workflow > /tmp/pages.json 2>/tmp/pages.create.err; then
+              ENABLED=true
+              echo "已通过 REST API 启用 Pages。"
+              cat /tmp/pages.json
+            else
+              echo "兜底启用失败（GITHUB_TOKEN 通常无 administration 权限），原始报错："
+              sed -n '1,8p' /tmp/pages.err /tmp/pages.create.err
+            fi
+          fi
+
+          echo "enabled=${ENABLED}" >> "$GITHUB_OUTPUT"
+
+          if [ "${ENABLED}" != "true" ]; then
+            echo "::warning title=需要一次性人工开启 Pages::仓库 Pages 尚未启用，构建产物仍会上传，但部署 job 会失败。请仓库所有者打开 Settings → Pages → Build and deployment → Source 选择 GitHub Actions，保存后回到 Actions 重跑本工作流。"
+          fi
+
+          # 本步骤只做诊断，永远退出 0，绝不阻断打包与上传。产物的上传发生在
+          # 下一步，即使 Pages 没开也照常执行，便于人工开启后直接重跑。
+          exit 0
+
+      - name: 上传站点产物
+        uses: actions/upload-pages-artifact@v5
+        with:
+          # 仓库根目录即站点根目录；.git/.github 由该 action 内部自动排除
+          path: .
+          # 必须为 true，否则 .nojekyll 等隐藏文件会被默认丢弃（见文件头第 3 条）
+          # 加引号写成字符串，因为该 action 内部是按字符串 'true' 比对的
+          include-hidden-files: 'true'
+          retention-days: 1
+
+  # --------------------------------------------------------------------------
+  # job 2：把产物发布到 Pages（唯一会改动线上的一步）
+  # --------------------------------------------------------------------------
+  deploy:
+    name: 发布到 GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    # environment 必须是 github-pages，deploy-pages 依赖它与 Pages 站点绑定。
+    # 首次发布时该环境由 GitHub 在 Pages 启用后自动创建；url 会回填到
+    # Actions 运行页面上的 "github-pages" 部署记录里。
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 部署站点
+        id: deployment
+        # 该 action 只认名为 github-pages 的 artifact（由上一步上传），
+        # 全程静态发布，不跑 Jekyll，产物原样落 CDN。
+        uses: actions/deploy-pages@v5
+
+      - name: 写入运行摘要
+        if: success()
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          {
+            echo "### 工具通已发布"
+            echo ""
+            echo "- 站点地址：${PAGE_URL}"
+            echo "- 提交：${COMMIT_SHA}"
+            echo "- 触发方式：${EVENT_NAME}"
+            echo "- 建议验证：打开首页看样式与脚本是否正常（首屏白屏多为资源路径写成了根绝对路径）"
+          } >> "$GITHUB_STEP_SUMMARY"
