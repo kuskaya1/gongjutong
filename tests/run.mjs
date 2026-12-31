@@ -1,10 +1,10 @@
 /*
- * 工具通 · 自测脚本 v4（Node 直接运行：node tests/run.mjs）
+ * 工具通 · 自测脚本 v4.1（Node 直接运行：node tests/run.mjs）
  * 纯逻辑 + 静态一致性测试：不依赖浏览器、不依赖任何 npm 包。
  * 覆盖：公告数据 / 8 版块（关于第一）/ 关于页内容 / 无搜索残留 / 外链当前页打开（无 target=_blank）/
  *       kind=page 站内页面（数学 5 套 + 物理 20 条）/ 15 套高考真题（WebP 连续编号、魔数、页面结构）/
  *       10 个物理概念页（本地 MathJax 3.2.2）/ pages 全量静态扫描（排除第三方 MathJax 目录）/
- *       已删除工具与 vendor 的清理 / 脚本依赖顺序与 ?v=5 / README 同步。
+ *       已删除工具与 vendor 的清理 / 脚本依赖顺序与 ?v=6 / 站内页面卡片差异化样式 / README 同步。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -198,7 +198,7 @@ test('公告不再是版块：不存在 id=notice 的版块，也没有 kind=not
   }
 });
 
-test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.about 为 v4 内容', () => {
+test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.about 为 v4.1 内容', () => {
   const about = ToolHub.getSection('about');
   ok(about, 'about 版块存在');
   eq(about.name, '关于');
@@ -207,9 +207,9 @@ test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.
 
   const info = ToolHub.about;
   ok(info && typeof info === 'object', 'ToolHub.about 数据缺失');
-  eq(info.versionLabel, 'v4', '关于页版本标识');
-  eq(info.version, '4.0.0', '关于页版本号');
-  ok(/^4\./.test(info.version), '关于页版本号应为 4.x，实际 ' + info.version);
+  eq(info.versionLabel, 'v4.1', '关于页版本标识');
+  eq(info.version, '4.1.0', '关于页版本号');
+  ok(/^4\.1\./.test(info.version), '关于页版本号应为 4.1.x，实际 ' + info.version);
   eq(info.updated, '2026-12-31', '关于页更新日期');
   ok(Array.isArray(info.intro) && info.intro.length >= 2, '站点定位应有 ≥2 段');
   ok(info.intro.every((p) => typeof p === 'string' && p.length > 20), '每段站点定位都要有实质内容');
@@ -223,12 +223,18 @@ test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.
   ok(Array.isArray(info.info) && info.info.length >= 4, '站点信息行 ≥4 条');
   for (const row of info.info) ok(row.k && row.v, '站点信息行缺少 k/v：' + JSON.stringify(row));
   const infoText = info.info.map((r) => r.k + ' ' + r.v).join(' | ');
-  ok(infoText.indexOf('v4.0.0（2026-12-31 更新）') >= 0, '站点信息应写当前版本 v4.0.0（2026-12-31 更新）');
+  ok(infoText.indexOf('v4.1.0（2026-12-31 更新）') >= 0, '站点信息应写当前版本 v4.1.0（2026-12-31 更新）');
+  ok(infoText.indexOf('v4.0.0') < 0, '站点信息不应残留旧版本号 v4.0.0');
   ok(/MathJax/.test(infoText) && /Apache-2\.0/.test(infoText), '站点信息的外部依赖应说明本地内置 MathJax（Apache-2.0）');
-  ok(Array.isArray(info.changelog) && info.changelog.length === 3, '更新记录应为 3 条（v4 / v3 / v2）');
-  eq(JSON.stringify(info.changelog.map((c) => c.version)), JSON.stringify(['v4', 'v3', 'v2']), '更新记录版本顺序');
-  ok(info.changelog[0].date === '2026-12-31', '更新记录首条日期应为 2026-12-31');
-  ok(info.changelog[0].text.indexOf('站内页面') >= 0 && info.changelog[0].text.indexOf('概念') >= 0,
+  ok(Array.isArray(info.changelog) && info.changelog.length === 4, '更新记录应为 4 条（v4.1 / v4 / v3 / v2）');
+  eq(JSON.stringify(info.changelog.map((c) => c.version)), JSON.stringify(['v4.1', 'v4', 'v3', 'v2']), '更新记录版本顺序');
+  ok(info.changelog[0].date === '2026-12-31', '更新记录首条（v4.1）日期应为 2026-12-31');
+  ok(info.changelog[0].version === 'v4.1', '更新记录首条应为 v4.1');
+  ok(info.changelog[0].text.indexOf('站内页面') >= 0 && info.changelog[0].text.indexOf('卡片') >= 0 &&
+    (info.changelog[0].text.indexOf('区分') >= 0 || info.changelog[0].text.indexOf('视觉') >= 0),
+    'v4.1 更新记录应写明站内页面卡片的视觉区分');
+  ok(info.changelog[1].version === 'v4' && info.changelog[1].date === '2026-12-31', 'v4 更新记录应保留在第二条');
+  ok(info.changelog[1].text.indexOf('站内页面') >= 0 && info.changelog[1].text.indexOf('概念') >= 0,
     'v4 更新记录应写明站内页面与物理概念笔记');
 });
 
@@ -448,9 +454,9 @@ test('已删除的 16 个工具都不在注册表里', () => {
   for (const id of DELETED_TOOLS) eq(ToolHub.getTool(id), null, id + ' 应已删除');
 });
 
-test('ToolHub 版本号已升到 4.0.0', () => {
-  eq(ToolHub.version, '4.0.0', 'version');
-  ok(/^4\./.test(ToolHub.version), 'version = ' + ToolHub.version);
+test('ToolHub 版本号已升到 4.1.0', () => {
+  eq(ToolHub.version, '4.1.0', 'version');
+  ok(/^4\.1\./.test(ToolHub.version), 'version = ' + ToolHub.version);
 });
 
 /* ============================ 4. 搜索框已取消（零残留） ============================ */
@@ -524,13 +530,14 @@ test('index.html 只引入 5 个脚本，顺序为 registry → utils → sectio
   }
 });
 
-test('index.html 的资源引用整体升级到 ?v=5（无 ?v=4 / ?v=3 残留）', () => {
+test('index.html 的资源引用整体升级到 ?v=6（无 ?v=5 / ?v=4 / ?v=3 残留）', () => {
   const html = read('index.html');
   const refs = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
-  ok(refs.length >= 6, '静态资源引用数量：' + refs.length);
+  eq(refs.length, 6, '静态资源引用数量应为 6（1 个 CSS + 5 个脚本）');
   for (const ref of refs) {
-    ok(/\?v=5$/.test(ref), '资源必须带 ?v=5：' + ref);
+    ok(/\?v=6$/.test(ref), '资源必须带 ?v=6：' + ref);
   }
+  ok(html.indexOf('?v=5') < 0, 'index.html 仍有 ?v=5 残留');
   ok(html.indexOf('?v=4') < 0, 'index.html 仍有 ?v=4 残留');
   ok(html.indexOf('?v=3') < 0, 'index.html 仍有 ?v=3 残留');
 });
@@ -703,13 +710,87 @@ test('公告大框样式：居中（margin auto）且框宽 760~880px', () => {
   ok(/margin:\s*[^;]*\bauto\b/.test(block), '.notice-board 必须水平居中（margin: … auto）');
 });
 
-test('新组件样式齐全：公告大框 / 关于页 / 版块卡片 / 条目 / 浏览器检测', () => {
+test('新组件样式齐全：公告大框 / 关于页 / 版块卡片 / 条目（含站内页面卡片）/ 浏览器检测', () => {
   for (const sel of ['.notice-board', '.notice-board-head', '.notice-list', '.notice-item', '.notice-title',
     '.notice-text', '.notice-link', '.about-page', '.about-block', '.about-highlights', '.guide-list',
     '.guide-item', '.about-links', '.about-link', '.changelog', '.section-grid', '.section-card',
-    '.sec-icon', '.sec-badge', '.entry-card', '.section-hero', '.bs-item', '.bs-list', '.env-grid', '.tone-indigo']) {
+    '.sec-icon', '.sec-badge', '.entry-card', '.entry-page', '.section-hero', '.bs-item', '.bs-list', '.env-grid', '.tone-indigo']) {
     ok(css.indexOf(sel) >= 0, '缺少样式：' + sel);
   }
+});
+
+/* 取 CSS 里第一条匹配 sel 的规则体（顶层，不含伪类 / 后代选择器时的简单写法） */
+function cssRule(selector) {
+  const re = new RegExp('(?:^|\\n)' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}');
+  const m = re.exec(css);
+  return m ? m[1] : null;
+}
+
+test('v4.1 站内页面卡片（.entry-page）差异化：左侧 3px 主题色指示条 + 更明显图标底色 + 主题色 entry-go / hover 边框', () => {
+  // ① 基础规则：相对定位 + 溢出裁剪（指示条贴圆角）+ 主题色描边 / 淡主题色底，颜色只能取自 --tone / color-mix
+  const base = cssRule('.entry-page');
+  ok(base, '缺少 .entry-page 规则');
+  ok(/position:\s*relative/.test(base), '.entry-page 应 position: relative（承载 ::before 指示条）');
+  ok(/overflow:\s*hidden/.test(base), '.entry-page 应 overflow: hidden（指示条被圆角裁剪）');
+  ok(/border-color:\s*color-mix\([^;]*var\(--tone/.test(base), '.entry-page 边框应用 --tone 混合色');
+  ok(/var\(--surface\)/.test(base), '.entry-page 背景应回到 --surface 变量');
+  ok(!/#[0-9a-fA-F]{3,8}\b/.test(base), '.entry-page 不得写死主题色（应走变量 / color-mix）：' + base.trim());
+
+  // ② 指示条：::before 绝对定位贴左、宽 3px、主题色（绝对定位不占布局，hover 不跳动；不能用 border-left 改宽度）
+  const bar = cssRule('.entry-page::before');
+  ok(bar, '缺少 .entry-page::before 指示条');
+  ok(/position:\s*absolute/.test(bar), '指示条必须绝对定位（不占布局宽度）');
+  ok(/left:\s*0/.test(bar) && /top:\s*0/.test(bar) && /bottom:\s*0/.test(bar), '指示条应贴左侧通高（left/top/bottom: 0）');
+  ok(/width:\s*3px/.test(bar), '指示条宽度应为 3px');
+  ok(/var\(--tone/.test(bar), '指示条颜色应取 --tone 主题色');
+  ok(!/border-left/.test(css), '不得用 border-left 画指示条（会改变盒宽 / hover 跳动）');
+
+  // ③ 图标底色更明显：主题色比例高于普通条目的 14%（.entry-icon 基础规则）
+  const iconBase = cssRule('.entry-icon');
+  const iconPage = cssRule('.entry-page .entry-icon');
+  ok(iconBase, '缺少 .entry-icon 基础规则');
+  const baseMix = /color-mix\(in srgb,\s*var\(--tone[^)]*\)\)\s*(\d+)%/.exec(iconBase);
+  const pageMix = /color-mix\(in srgb,\s*var\(--tone[^)]*\)\)\s*(\d+)%/.exec(iconPage || '');
+  ok(baseMix && pageMix, '图标底色应由 color-mix(--tone N%, ...) 定义');
+  ok(Number(pageMix[1]) > Number(baseMix[1]),
+    '.entry-page 图标底色应比普通条目更明显（' + pageMix[1] + '% 应 > ' + baseMix[1] + '%）');
+
+  // ④ entry-go 与 hover 边框用主题色（基础 .entry-go 是 --accent）
+  const goPage = cssRule('.entry-page .entry-go');
+  ok(goPage && /color:\s*color-mix\([^;]*var\(--tone/.test(goPage), '.entry-page .entry-go 应用主题色（color-mix(--tone …)）');
+  const hoverBase = cssRule('.entry-card:hover');
+  const hoverPage = cssRule('.entry-page:hover');
+  ok(hoverBase && hoverPage, '缺少 .entry-card:hover 或 .entry-page:hover');
+  const hb = /color-mix\([^;]*?(\d+)%,\s*var\(--border\)/.exec(hoverBase);
+  const hp = /color-mix\([^;]*?(\d+)%,\s*var\(--border\)/.exec(hoverPage);
+  ok(hb && hp, 'hover 边框应由 color-mix(--tone N%, var(--border)) 计算');
+  ok(Number(hp[1]) > Number(hb[1]), '.entry-page hover 边框主题色占比应高于普通卡片（' + hp[1] + '% 应 > ' + hb[1] + '%）');
+  ok(/\.entry-page:hover \.entry-go\s*\{[^}]*color:\s*var\(--tone/.test(css), 'hover 时 .entry-go 应转为纯主题色');
+
+  // ⑤ 指示条规则必须排在 .entry-card:hover 之后，同优先级下才能覆盖基础 hover 边框色
+  ok(css.indexOf('.entry-page:hover') > css.indexOf('.entry-card:hover'), '.entry-page:hover 应写在 .entry-card:hover 之后');
+});
+
+test('v4.1 不误伤内置工具卡与外链卡：.entry-tool / .entry-link 没有任何专属覆盖规则', () => {
+  ok(!/\.entry-tool[\s,{:.]/.test(css), 'style.css 不应出现 .entry-tool 专属选择器');
+  ok(!/\.entry-link[\s,{:.]/.test(css), 'style.css 不应出现 .entry-link 专属选择器');
+  // 普通卡片（工具 / 外链）的图标与 entry-go 仍走基础规则：--tone 14% / --accent
+  ok(/\.entry-icon\s*\{[^}]*background:\s*color-mix\(in srgb,\s*var\(--tone, var\(--accent\)\) 14%, var\(--surface\)\)/.test(css),
+    '.entry-icon 基础规则（14% 主题色底）不应被改动');
+  ok(/\.entry-go\s*\{[^}]*color:\s*var\(--accent\)/.test(css), '.entry-go 基础规则（--accent）不应被改动');
+  // 新样式只挂在 .entry-page 上：凡是带 --tone 的条目增强规则都必须限定在 .entry-page 内
+  ok(css.indexOf('.entry-page') >= 2, '应存在多条 .entry-page 规则');
+});
+
+test('条目卡片键盘焦点：.entry-card:focus-visible 可见轮廓 + 保持卡片圆角（不破坏布局）', () => {
+  const fv = cssRule('.entry-card:focus-visible');
+  ok(fv, '缺少 .entry-card:focus-visible 规则');
+  ok(/outline:\s*2px solid var\(--tone/.test(fv), ':focus-visible 应有 2px 主题色轮廓');
+  ok(/outline-offset:\s*2px/.test(fv), ':focus-visible 轮廓应外扩 2px（不遮挡内容）');
+  ok(/border-radius:\s*var\(--radius-lg\)/.test(fv),
+    ':focus-visible 应恢复卡片圆角（覆盖全局 :focus-visible 的 6px 圆角，避免聚焦时圆角跳动）');
+  ok(!/\.entry-card:focus-visible\s*\{[^}]*(width|padding|margin|border-width)/.test(css),
+    ':focus-visible 不得改动宽度 / 内边距 / 边框宽度（避免聚焦时布局跳动）');
 });
 
 test('公告旧卡片样式（.notice-card）已移除', () => {
@@ -1064,7 +1145,7 @@ test('pages 下无以 / 开头的 src/href，所有相对 src/href 引用的文�
 
 /* ============================ 11. README 同步 ============================ */
 
-group('README：v4 结构 / 4 条公告 / 15 套真题与 10 个概念页 / 许可 / 无新窗口表述 / 新工具规格保留');
+group('README：v4 结构 / 公告 4 条 / 15 套真题与 10 个概念页 / 许可 / 无新窗口表述 / 新工具规格保留 / v4.1 版本与 ?v=6 同步');
 
 const readme = read('README.md');
 
@@ -1136,10 +1217,20 @@ test('README 说明 sections.js 数据文件与「如何新增一条公告」「
   ok(readme.indexOf('vendor') >= 0 && /删除/.test(readme), 'README 应说明 vendor 已删除');
 });
 
-test('README 的缓存版本已升到 ?v=5（无 ?v=4 / ?v=3 残留）', () => {
-  ok(readme.indexOf('?v=5') >= 0, 'README 应写明 ?v=5');
+test('README 的缓存版本已升到 ?v=6（无 ?v=5 / ?v=4 / ?v=3 残留）', () => {
+  ok(readme.indexOf('?v=6') >= 0, 'README 应写明 ?v=6');
+  ok(readme.indexOf('?v=5') < 0, 'README 不应残留 ?v=5');
   ok(readme.indexOf('?v=4') < 0, 'README 不应残留 ?v=4');
   ok(readme.indexOf('?v=3') < 0, 'README 不应残留 ?v=3');
+});
+
+test('README 同步 v4.1 / 4.1.0：无 4.0.0 旧值残留，写明站内页面卡片差异化与更新记录顺序', () => {
+  ok(readme.indexOf('v4.1.0') >= 0, 'README 应写明当前版本 v4.1.0');
+  ok(readme.indexOf('v4.1') >= 0, 'README 应写明 v4.1');
+  ok(readme.indexOf('4.0.0') < 0, 'README 不应残留旧版本号 4.0.0');
+  ok(readme.indexOf('v4.1 / v4 / v3 / v2') >= 0, 'README 的上线验证清单应写更新记录顺序 v4.1 / v4 / v3 / v2');
+  ok(readme.indexOf('.entry-page') >= 0, 'README 应说明站内页面卡片样式 .entry-page');
+  ok(readme.indexOf(':focus-visible') >= 0, 'README 应说明条目卡片的 :focus-visible 键盘焦点样式');
 });
 
 test('README 不再残留 word-count 等已删工具示例', () => {

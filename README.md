@@ -4,6 +4,8 @@
 
 **在线访问：<https://kuskaya1.github.io/gongjutong/>**
 
+当前版本 **v4.1.0**（2026-12-31 更新；站内完整更新记录见「关于」页 `#/s/about`）。
+
 ---
 
 ## 首页与版块（v4 结构）
@@ -145,6 +147,8 @@ gongjutong/
 
 > v4 新增 `pages/` 目录：数学、物理版块接入 15 套浙江适用高考真题（整页 WebP 扫描图，每套一个独立 HTML）与 10 个中文交互概念笔记；`sections.js` 的条目新增 `kind: 'page'`（站内页面）。内容来源与许可见下文《内容来源与许可》。
 >
+> v4.1 是细节打磨：站内页面卡片（`.entry-page`）加左侧 3px 主题色指示条、更明显的图标底色与主题色「打开 →」/ hover 边框，与内置工具卡（`.entry-tool`）、外链卡（`.entry-link`）在视觉上区分开；条目卡片补 `:focus-visible` 键盘焦点轮廓（主题色、保持卡片圆角）；关于页版本标识升到 v4.1；`index.html` 资源缓存参数升到 `?v=6`。路由、公告、版块条目数据与 `pages/` 内容均未改动。
+>
 > 站点是「仓库根目录 = 站点根目录」。仓库里除上面这些之外不要放别的东西——凡是进仓库的文件，下次部署都会原样发到线上。
 
 `index.html` 里脚本的加载顺序是**有依赖的、不能乱**：
@@ -157,7 +161,7 @@ registry.js → utils.js → sections.js → tools/browser-support.js → app.js
 - 工具脚本在加载时就要调 `ToolHub.register()` / 取 `ToolHub.util`，必须排在 `registry.js` / `utils.js` 之后；
 - `app.js` 要等公告、版块数据与工具都就绪才能渲染，所以必须排最后。
 
-`index.html` 里的静态资源引用带 `?v=5` 查询串（GitHub Pages 的 CDN 会缓存静态资源约 10 分钟，改版时靠它避免"新 HTML + 旧 CSS"的错配）；发新版时把 `?v=` 后面的数字整体 +1 即可（v4 → v5 已经升过一次）。`pages/` 下的独立页面不在该机制内，改它们时文件名/路径不变则靠 CDN 自然过期（约 10 分钟）或加查询串。
+`index.html` 里的静态资源引用带 `?v=6` 查询串（GitHub Pages 的 CDN 会缓存静态资源约 10 分钟，改版时靠它避免"新 HTML + 旧 CSS"的错配）；发新版时把 `?v=` 后面的数字整体 +1 即可（v4.1 已按这个规则把缓存参数整体 +1 过一次）。`pages/` 下的独立页面不在该机制内，改它们时文件名/路径不变则靠 CDN 自然过期（约 10 分钟）或加查询串。
 
 ---
 
@@ -254,6 +258,7 @@ npx serve .
 
 - **`id` 版块内唯一**（kebab-case），用于 `data-entry` 与测试定位；`kind` 只能是 `link` / `tool` / `page`（公告在 `ToolHub.notices` 里，不在 `items` 里）。`link` 的 `url` 必须是 `https://` 外链；`page` 的 `url` 必须是相对路径的站内文件（`pages/` 开头，文件必须真实存在——`tests/run.mjs` 会检查）。
 - **`url` 原样写**：不要 `&amp;`、不要包 HTML 实体；渲染层用 `setAttribute` 写入 `href`，且**不设 `target`**——点击在当前页面打开。外链卡片（`link`）的徽标是「外部链接 ↗ / 当前页打开」，站内页面卡片（`page`）的徽标是「站内页面 / 当前页打开」。
+- **站内页面卡片有独立的视觉样式**（v4.1 起，`style.css` 的 `.entry-page`）：左侧 3px 版块主题色指示条（`::before` 绝对定位，不参与布局、hover 不跳动）、更明显的主题色图标底色、主题色「打开 →」与 hover 边框；内置工具卡（`.entry-tool`）与外链卡（`.entry-link`）保持原样。颜色均取自 `--tone` + `color-mix()`，浅色 / 深色主题自动适配。条目卡片统一有 `:focus-visible` 主题色焦点轮廓（保持卡片圆角）。
 - **版块顺序 = `ToolHub.sections` 数组顺序**（关于、工具、语文、数学、英语、物理、化学、地理）；条目顺序 = `items` 数组顺序。
 - **空版块**（`items: []`）自动渲染「内容筹备中，敬请期待」占位 + 其他版块入口；往里加第一条条目后占位自动消失、首页徽标从「筹备中」变成「N 项」。
 - **新增一个版块**：在 `ToolHub.sections` 里加一个 `{ id, name, icon, tone, desc, items: [] }`；`tone` 用现有的 `indigo / sky / rose / amber / teal / violet / orange / green`（复用已有配色不用改 CSS，但 8 个版块建议一版块一色不重复），要新配色就在 `style.css` 的 `:root` 与 `html[data-theme="dark"]` 里各加一个 `--tone-xxx`，并补 `.tone-xxx { --tone: var(--tone-xxx); }` 与 `tests/run.mjs` 的 `SECTION_IDS` / `SECTION_NAMES`。
@@ -356,7 +361,7 @@ git push origin main
 ### 第 2 步：在 `index.html` 追加一行 `<script>`
 
 ```html
-<script defer src="./assets/js/tools/my-tool.js?v=5"></script>
+<script defer src="./assets/js/tools/my-tool.js?v=6"></script>
 ```
 
 位置要求：接在 `tools/` 那批脚本里，**在 `sections.js` / `utils.js` 之后、`app.js` 之前**（当前就是紧挨着 `tools/browser-support.js` 那一行之后）。放错位置会报 `ToolHub is not defined` 或工具页空白。
@@ -491,8 +496,8 @@ https://kuskaya1.github.io/gongjutong/
 站点挂在 **`/gongjutong/`** 子路径下，不是域名根。所以 `index.html` 里所有资源引用**必须走相对路径**：
 
 ```html
-<link rel="stylesheet" href="./assets/css/style.css?v=5">              <!-- ✅ 正确 -->
-<script defer src="./assets/js/app.js?v=5"></script>                    <!-- ✅ 正确 -->
+<link rel="stylesheet" href="./assets/css/style.css?v=6">              <!-- ✅ 正确 -->
+<script defer src="./assets/js/app.js?v=6"></script>                    <!-- ✅ 正确 -->
 
 <link rel="stylesheet" href="/assets/css/style.css">                   <!-- ❌ 错：指向了 kuskaya1.github.io/assets/… -->
 <script defer src="/gongjutong/assets/js/app.js"></script>             <!-- ❌ 错：写死仓库名，换仓库/自定义域名就废 -->
@@ -518,7 +523,7 @@ GitHub Pages 只在仓库里**启用过一次**之后，工作流才允许发布
 
 ### 5. 改了 CSS/JS，本地生效线上还是旧的
 
-GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做法是给 `index.html` 里的资源引用加版本查询串（当前 `?v=5`）——**发新版时把 `?v=` 统一 +1**，就能立刻绕开旧缓存。同一地址下，浏览器强制刷新（Ctrl/Cmd + Shift + R）也可以先排除本地缓存。
+GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做法是给 `index.html` 里的资源引用加版本查询串（当前 `?v=6`）——**发新版时把 `?v=` 统一 +1**，就能立刻绕开旧缓存。同一地址下，浏览器强制刷新（Ctrl/Cmd + Shift + R）也可以先排除本地缓存。
 
 ### 6. `.nojekyll` 有什么用？为什么工作流要开 `include-hidden-files`？
 
@@ -578,12 +583,12 @@ GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做�
 ## 上线后验证清单
 
 - [ ] `curl -sI https://kuskaya1.github.io/gongjutong/` 返回 `HTTP/2 200`
-- [ ] 打开首页，样式正常（说明 `assets/css/style.css?v=5` 路径正确），看到 **8 张版块卡片**，第一张是「关于」、第二张是「工具」（没有「公告」卡）；数学徽标「5 项」、物理「20 项」
+- [ ] 打开首页，样式正常（说明 `assets/css/style.css?v=6` 路径正确），看到 **8 张版块卡片**，第一张是「关于」、第二张是「工具」（没有「公告」卡）；数学徽标「5 项」、物理「20 项」
 - [ ] 首页没有搜索框；按 `/` 不会聚焦任何输入框
 - [ ] 首页 hero 下方是居中的**公告大框**，4 条公告的标题与正文直接可读，「前往数学版块 →」能进 `#/s/math`
 - [ ] 浏览器控制台无 404 / 无未捕获异常（说明 `assets/js/*.js` 路径正确）
 - [ ] Network 面板里资源均来自 `/gongjutong/assets/...`，没有落到域名根 `/assets/...`
-- [ ] 点「关于」进 `#/s/about`：站点定位、8 个版块导览（可点跳）、站点信息与更新记录（v4 / v3 / v2，2026-12-31）、GitHub 仓库与在线地址链接都在，点仓库链接在**当前页面**跳转
+- [ ] 点「关于」进 `#/s/about`：站点定位、8 个版块导览（可点跳）、站点信息与更新记录（v4.1 / v4 / v3 / v2，2026-12-31；当前版本写 v4.1.0）、GitHub 仓库与在线地址链接都在，点仓库链接在**当前页面**跳转
 - [ ] 点开「工具」版块：2 条目；点「成绩查询系统方案」在**当前页面**打开且 URL 参数完整（`shareId=…&ext2=copy_link` 不被截断）
 - [ ] 点「浏览器功能支持检测」进入 `#/t/browser-support`，检测汇总与 116 项结果正常渲染
 - [ ] 点开「数学」版块：5 条「2022 浙江卷 / 2023–2026 新课标 I 卷」；点开任一条 → 独立页面，整页 WebP 图逐页加载、页码导航可用、「← 返回数学版块」能回 `#/s/math`

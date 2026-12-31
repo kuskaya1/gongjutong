@@ -1,13 +1,14 @@
 /*
- * 工具通 · 浏览器实机检查 v4（开发用，无浏览器自动 skip）
+ * 工具通 · 浏览器实机检查 v4.1（开发用，无浏览器自动 skip）
  * 用本机 Edge / Chrome 无头模式 + CDP 打开真实页面，检查：
  *   1) 首页：无搜索框、8 张版块卡片（关于第一、无公告卡）、公告大框居中直呈 4 条公告、按 / 不聚焦
  *   2) 主题切换（浅色 / 深色 + localStorage）
  *   3) 公告大框内的站内跳转（「前往工具版块 →」「前往数学版块 →」）
- *   4) 关于页：站点定位 / 8 版块导览 / 站点信息（v4）与更新记录（v4 / v3 / v2）/ 仓库与在线地址链接（同页打开、无 target）
+ *   4) 关于页：站点定位 / 8 版块导览 / 站点信息（v4.1）与更新记录（v4.1 / v4 / v3 / v2）/ 仓库与在线地址链接（同页打开、无 target）
  *   5) 逐一点开 8 个版块：标题、条目数（数学 5 / 物理 20）、空版块占位
  *   6) 工具版块 / 英语版块：2 + 1 条目、外链 URL 精确、无 target=_blank、点击不被 SPA 拦截
  *   7) 数学版块 / 物理版块：kind=page 站内页面卡片（href 精确、无 target、aria-label、不劫持点击）
+ *   7.5) 站内页面卡片差异化：左侧 3px 主题色指示条 / 更明显图标底色 / 主题色「打开 →」，与工具卡、外链卡不同；键盘 Tab 聚焦可见轮廓
  *   8) 浏览器功能支持检测页（116 项）、内置工具入口、重新检测
  *   9) 直接访问独立页面：真题页（WebP 全部加载）与物理概念页（本地 MathJax 公式、canvas 非空白、无外站请求）
  *  10) 最近打开（最多 6 条、localStorage 持久化、旧 notice 版块记录被丢弃）
@@ -152,6 +153,28 @@ const SAMPLE_CANVASES_JS = `(function () {
   })();
 })()`;
 
+// 读取当前版块页所有条目卡片的实际渲染样式（用于验证 .entry-page 差异化与工具卡 / 外链卡不受影响）
+const ENTRY_STYLE_JS = `(function () {
+  function info(c) {
+    if (!c) return null;
+    var cs = getComputedStyle(c);
+    var bar = getComputedStyle(c, '::before');
+    var icon = c.querySelector('.entry-icon');
+    var go = c.querySelector('.entry-go');
+    var r = c.getBoundingClientRect();
+    return {
+      cls: c.className,
+      beforeContent: bar.content, beforePos: bar.position, beforeWidth: bar.width, beforeBg: bar.backgroundImage,
+      overflow: cs.overflow, borderColor: cs.borderColor, bg: cs.backgroundColor,
+      iconBg: icon ? getComputedStyle(icon).backgroundColor : '',
+      goColor: go ? getComputedStyle(go).color : '',
+      left: r.left, right: r.right, iw: window.innerWidth
+    };
+  }
+  var cards = [].slice.call(document.querySelectorAll('#entry-list .entry-card'));
+  return { n: cards.length, cards: cards.map(info) };
+})()`;
+
 if (!fs.existsSync(EMU)) {
   console.log('[skip] 未找到浏览器：' + EMU + '（可用 BROWSER_PATH 指定）');
   process.exit(0);
@@ -265,6 +288,13 @@ async function evaluate(expression) {
     throw new Error('页面内求值出错：' + ((ex.exception && ex.exception.description) || ex.text));
   }
   return r.result ? r.result.value : undefined;
+}
+
+// 模拟一次真实键盘 Tab（验证条目卡片的键盘焦点态）
+async function pressTab() {
+  const base = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+  await send('Input.dispatchKeyEvent', Object.assign({ type: 'rawKeyDown' }, base));
+  await send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, base));
 }
 
 let navSeq = 0;
@@ -584,13 +614,14 @@ try {
     JSON.stringify(aboutNav.guideLinks.slice().sort()) === JSON.stringify(
       ['chinese', 'tools', 'math', 'english', 'physics', 'chemistry', 'geography'].map((id) => '#/s/' + id).sort()),
     JSON.stringify(aboutNav.guideLinks));
-  check('站点信息含 v4.0.0 / 2026-12-31 / 零构建纯静态 / GitHub Pages / 浅色深色 / 本地 MathJax',
-    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v4.0.0（2026-12-31 更新）') >= 0 &&
+  check('站点信息含 v4.1.0 / 2026-12-31 / 零构建纯静态 / GitHub Pages / 浅色深色 / 本地 MathJax',
+    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v4.1.0（2026-12-31 更新）') >= 0 &&
+    aboutNav.infoText.indexOf('v4.0.0') < 0 &&
     aboutNav.infoText.indexOf('零构建纯静态') >= 0 && aboutNav.infoText.indexOf('GitHub Pages') >= 0 &&
     aboutNav.infoText.indexOf('浅色 / 深色') >= 0 && aboutNav.infoText.indexOf('MathJax') >= 0 &&
     aboutNav.infoText.indexOf('Apache-2.0') >= 0, aboutNav.infoText.slice(0, 140));
-  check('更新记录列出 v4 / v3 / v2 三条（v4 在首）',
-    aboutNav.changelog === 3 && JSON.stringify(aboutNav.changelogVers) === JSON.stringify(['v4', 'v3', 'v2']),
+  check('更新记录列出 v4.1 / v4 / v3 / v2 四条（v4.1 在首）',
+    aboutNav.changelog === 4 && JSON.stringify(aboutNav.changelogVers) === JSON.stringify(['v4.1', 'v4', 'v3', 'v2']),
     '实际 ' + aboutNav.changelog + ' ' + JSON.stringify(aboutNav.changelogVers));
   check('相关链接 2 条：GitHub 仓库与在线地址，href 精确',
     aboutNav.linkCount === 2 && aboutNav.linkHrefs.indexOf(URL_REPO) >= 0 && aboutNav.linkHrefs.indexOf(URL_SITE) >= 0,
@@ -837,6 +868,19 @@ try {
   check('数学 page 卡片图标为 📝，版块内无任何 target / target=_blank',
     mathInfo.icons.every((x) => x === '📝') && mathInfo.allTargets === 0 && mathInfo.blankAnchors === 0,
     JSON.stringify(mathInfo.icons));
+
+  /* ---------- 10.4 数学版块：站内页面卡片（.entry-page）差异化样式 ---------- */
+  const mathStyles = await evaluate(ENTRY_STYLE_JS);
+  check('数学版块 5 张 .entry-page 卡片：每张都带左侧 3px 绝对定位主题色指示条（::before 渐变）、overflow 裁剪',
+    mathStyles.n === 5 && mathStyles.cards.length === 5 &&
+    mathStyles.cards.every((c) => c.cls.indexOf('entry-page') >= 0 && c.beforeContent !== 'none' &&
+      c.beforePos === 'absolute' && c.beforeWidth === '3px' && c.beforeBg.indexOf('gradient') >= 0 &&
+      c.overflow.indexOf('hidden') >= 0),
+    JSON.stringify(mathStyles.cards[0]));
+  check('数学版块 .entry-page 卡片描边 / 图标底色随版块主题色（toned），且卡片全部落在视口内',
+    mathStyles.cards.every((c) => c.iconBg.length > 0 && c.goColor.length > 0 &&
+      c.left >= 0 && c.right <= c.iw + 1),
+    JSON.stringify({ icon: mathStyles.cards[0].iconBg, border: mathStyles.cards[0].borderColor }));
   check('数学版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
   console.log('\n── 物理版块（#/s/physics）：20 条 kind=page 卡片（10 真题 + 10 概念页）');
@@ -905,9 +949,161 @@ try {
     rec.hashAfter = location.hash;
     return rec;
   })()`);
-  check('点真题页卡片（2022 年浙江 1 月选考）不被 SPA 拦截：未 preventDefault、href 原样、hash 不变',
+  check('点真题页卡片（2022 年 1 月选考）不被 SPA 拦截：未 preventDefault、href 原样、hash 不变',
     examClick.href === 'pages/gaokao/physics/2022-zhejiang-jan/index.html' && examClick.prevented === false &&
     examClick.hashBefore === '#/s/physics' && examClick.hashAfter === '#/s/physics', JSON.stringify(examClick));
+
+  /* ---------- 10.55 站内页面卡片差异化（v4.1）：同主题色对照 + 键盘焦点 + 浅 / 深主题可读性 ---------- */
+  console.log('\n── 站内页面卡片差异化（.entry-page vs .entry-tool / .entry-link，同一版块、同一主题色下对照）');
+  const phyStyles = await evaluate(ENTRY_STYLE_JS);
+  check('物理版块 20 张 .entry-page 卡片：每张都带左侧 3px 绝对定位主题色指示条（::before 渐变）、overflow 裁剪、卡片不溢出',
+    phyStyles.n === 20 &&
+    phyStyles.cards.every((c) => c.cls.indexOf('entry-page') >= 0 && c.beforeContent !== 'none' &&
+      c.beforePos === 'absolute' && c.beforeWidth === '3px' && c.beforeBg.indexOf('gradient') >= 0 &&
+      c.overflow.indexOf('hidden') >= 0 && c.left >= 0 && c.right <= c.iw + 1),
+    JSON.stringify(phyStyles.cards[0]));
+
+  // 同主题色对照：把站内页面卡片克隆两份，只把 kind 类换成 entry-link / entry-tool，比较计算样式后移除
+  const sameTone = await evaluate(`(function () {
+    var list = document.getElementById('entry-list');
+    var page = list.querySelector('.entry-page');
+    function info(c) {
+      var cs = getComputedStyle(c);
+      var bar = getComputedStyle(c, '::before');
+      var icon = c.querySelector('.entry-icon');
+      var go = c.querySelector('.entry-go');
+      return {
+        beforeContent: bar.content, beforeWidth: bar.width, overflow: cs.overflow,
+        borderColor: cs.borderColor, iconBg: getComputedStyle(icon).backgroundColor,
+        iconBorder: getComputedStyle(icon).borderTopColor,
+        goColor: getComputedStyle(go).color
+      };
+    }
+    var probeLink = page.cloneNode(true);
+    probeLink.className = 'entry-card entry-link';
+    probeLink.removeAttribute('aria-label');
+    var probeTool = page.cloneNode(true);
+    probeTool.className = 'entry-card entry-tool';
+    probeTool.removeAttribute('aria-label');
+    list.appendChild(probeLink);
+    list.appendChild(probeTool);
+    var res = { page: info(page), link: info(probeLink), tool: info(probeTool) };
+    list.removeChild(probeLink);
+    list.removeChild(probeTool);
+    return res;
+  })()`);
+  check('工具卡 / 外链卡不受影响：同结构下只有 .entry-page 才有 ::before 指示条与 overflow 裁剪',
+    sameTone.page.beforeContent !== 'none' && sameTone.page.beforeWidth === '3px' &&
+    sameTone.page.overflow.indexOf('hidden') >= 0 &&
+    sameTone.link.beforeContent === 'none' && sameTone.tool.beforeContent === 'none' &&
+    sameTone.link.overflow.indexOf('hidden') < 0 && sameTone.tool.overflow.indexOf('hidden') < 0,
+    JSON.stringify(sameTone));
+  check('差异化生效：.entry-page 图标底色更浓、图标描边 / hover 边框与「打开 →」用主题色，均与工具卡、外链卡不同',
+    sameTone.page.iconBg !== sameTone.link.iconBg && sameTone.page.iconBg !== sameTone.tool.iconBg &&
+    sameTone.page.iconBorder !== sameTone.link.iconBorder && sameTone.page.iconBorder !== sameTone.tool.iconBorder &&
+    sameTone.page.goColor !== sameTone.link.goColor && sameTone.page.goColor !== sameTone.tool.goColor &&
+    sameTone.page.borderColor !== sameTone.link.borderColor && sameTone.page.borderColor !== sameTone.tool.borderColor &&
+    sameTone.link.borderColor === sameTone.tool.borderColor,
+    JSON.stringify(sameTone));
+
+  // 键盘 Tab 走查：聚焦到第一张条目卡片，检查 :focus-visible 轮廓可见 + 圆角保持
+  let focusCard = null;
+  for (let i = 0; i < 12 && !focusCard; i++) {
+    await pressTab();
+    focusCard = await evaluate(`(function () {
+      var ae = document.activeElement;
+      if (!ae || !ae.classList || !ae.classList.contains('entry-card')) return null;
+      var cs = getComputedStyle(ae);
+      var bar = getComputedStyle(ae, '::before');
+      return {
+        cls: ae.className, tag: ae.tagName, text: ae.textContent.slice(0, 16),
+        matchFV: ae.matches(':focus-visible'),
+        outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth,
+        outlineColor: cs.outlineColor, outlineOffset: cs.outlineOffset,
+        borderRadius: cs.borderRadius, barBg: bar.backgroundImage
+      };
+    })()`);
+  }
+  check('键盘 Tab 可聚焦到站内页面卡片（真 <a>），焦点态匹配 :focus-visible',
+    !!focusCard && focusCard.matchFV === true && focusCard.tag === 'A' && focusCard.cls.indexOf('entry-page') >= 0,
+    JSON.stringify(focusCard));
+  check('聚焦轮廓可见且用版块主题色（2px solid / offset 2px，与 ::before 指示条同色），圆角保持 16px 不跳动',
+    !!focusCard && focusCard.outlineStyle === 'solid' && focusCard.outlineWidth === '2px' &&
+    focusCard.outlineOffset === '2px' && focusCard.outlineColor !== 'rgb(0, 0, 0)' &&
+    focusCard.barBg.indexOf(focusCard.outlineColor) >= 0 && focusCard.borderRadius === '16px',
+    JSON.stringify(focusCard));
+  await evaluate('(function () { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return true; })()');
+
+  // 浅色 / 深色主题下正文与「打开 →」的可读性（WCAG 对比度，≥ 4.5）
+  const themeContrast = await evaluate(`(function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    function parseColor(s) {
+      var m = /color\\(srgb\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s*\\/\\s*([\\d.]+))?\\)/.exec(s);
+      if (m) return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a: m[4] === undefined ? 1 : +m[4] };
+      m = /rgba?\\(([^)]+)\\)/.exec(s);
+      if (m) {
+        var p = m[1].split(/[,\\s\\/]+/).filter(Boolean).map(Number);
+        return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] };
+      }
+      return null;
+    }
+    function lum(c) {
+      function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+    }
+    function ratio(fg, bg) {
+      var a = lum(fg), b = lum(bg);
+      var hi = Math.max(a, b), lo = Math.min(a, b);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+    function measure() {
+      var card = document.querySelector('#entry-list .entry-page');
+      var cs = getComputedStyle(card);
+      var bg = parseColor(cs.backgroundColor);
+      function cr(sel) {
+        var e = card.querySelector(sel);
+        if (!e) return 0;
+        var fg = parseColor(getComputedStyle(e).color);
+        return fg && bg ? +ratio(fg, bg).toFixed(2) : 0;
+      }
+      return {
+        bg: cs.backgroundColor, title: cr('.entry-title'), desc: cr('.entry-desc'), go: cr('.entry-go'),
+        goColor: getComputedStyle(card.querySelector('.entry-go')).color,
+        goVisible: getComputedStyle(card.querySelector('.entry-go')).display !== 'none'
+      };
+    }
+    var start = root.getAttribute('data-theme');
+    if (start === 'dark') btn.click();
+    var light = measure();
+    btn.click();
+    var darkTheme = root.getAttribute('data-theme');
+    var dark = measure();
+    if (start === 'light') btn.click();
+    return { start: start, darkTheme: darkTheme, end: root.getAttribute('data-theme'), light: light, dark: dark };
+  })()`);
+  check('浅色主题：站内页面卡片标题 / 说明 / 「打开 →」对比度均 ≥ 4.5，且入口文案可见',
+    themeContrast.light.goVisible && themeContrast.light.title >= 4.5 &&
+    themeContrast.light.desc >= 4.5 && themeContrast.light.go >= 4.5,
+    JSON.stringify(themeContrast.light));
+  check('深色主题：卡片底色随主题变化，标题 / 说明 / 「打开 →」对比度仍 ≥ 4.5（切换后已还原）',
+    themeContrast.darkTheme === 'dark' && themeContrast.end === themeContrast.start &&
+    themeContrast.light.bg !== themeContrast.dark.bg &&
+    themeContrast.dark.goVisible && themeContrast.dark.title >= 4.5 &&
+    themeContrast.dark.desc >= 4.5 && themeContrast.dark.go >= 4.5,
+    JSON.stringify({ dark: themeContrast.dark, start: themeContrast.start, end: themeContrast.end }));
+  check('差异化与主题切换过程无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  await goto(BASE + '#/s/tools');
+  const toolStyles = await evaluate(ENTRY_STYLE_JS);
+  const realLink = toolStyles.cards.filter((c) => c.cls.indexOf('entry-link') >= 0)[0];
+  const realTool = toolStyles.cards.filter((c) => c.cls.indexOf('entry-tool') >= 0)[0];
+  check('工具版块真实卡片未被误伤：外链卡 / 内置工具卡都没有 ::before 指示条、overflow 可见、边框仍为基础 --border',
+    toolStyles.n === 2 && !!realLink && !!realTool &&
+    [realLink, realTool].every((c) => c.beforeContent === 'none' && c.overflow.indexOf('hidden') < 0) &&
+    realLink.borderColor === realTool.borderColor && realLink.goColor === realTool.goColor,
+    JSON.stringify({ link: realLink, tool: realTool }));
+  check('工具版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
   /* ---------- 10.6 站内独立页面（http 直开）：真题页 + 概念页 ---------- */
   console.log('\n── 独立页面直开 · 真题页（http：/pages/gaokao/math/2025-xinkao1/index.html）');
@@ -1130,19 +1326,41 @@ try {
   check('390px 关于页：链接不溢出、版块导览单列',
     mAbout.sw <= mAbout.iw + 1 && mAbout.links === 2 && mAbout.overflowLinks === 0 && mAbout.guideCols === 1, JSON.stringify(mAbout));
 
-  // 数学 / 物理版块页（20 条卡片）在 390px 下不溢出、卡片不超出视口
+  // 数学 / 物理版块页（20 条卡片）在 390px 下不溢出、卡片不超出视口，且 .entry-page 指示条仍在
+  await goto(BASE + '#/s/math');
+  const mMath = await evaluate(`(function () {
+    var de = document.documentElement;
+    var cards = [].slice.call(document.querySelectorAll('#entry-list .entry-page'));
+    return {
+      sw: de.scrollWidth, iw: window.innerWidth,
+      cards: cards.length,
+      overflow: cards.filter(function (c) { return c.getBoundingClientRect().right > window.innerWidth + 1; }).length,
+      bars: cards.filter(function (c) {
+        var b = getComputedStyle(c, '::before');
+        return b.content !== 'none' && b.width === '3px' && b.position === 'absolute';
+      }).length
+    };
+  })()`);
+  check('390px 数学版块：5 张站内页面卡片全部落在视口内、无横向溢出、3px 指示条仍在',
+    mMath.sw <= mMath.iw + 1 && mMath.cards === 5 && mMath.overflow === 0 && mMath.bars === 5, JSON.stringify(mMath));
+
   await goto(BASE + '#/s/physics');
   const mPhy = await evaluate(`(function () {
     var de = document.documentElement;
     var cards = [].slice.call(document.querySelectorAll('#entry-list .entry-card'));
+    var pages = [].slice.call(document.querySelectorAll('#entry-list .entry-page'));
     return {
       sw: de.scrollWidth, iw: window.innerWidth,
       cards: cards.length,
-      overflow: cards.filter(function (c) { return c.getBoundingClientRect().right > window.innerWidth + 1; }).length
+      overflow: cards.filter(function (c) { return c.getBoundingClientRect().right > window.innerWidth + 1; }).length,
+      bars: pages.filter(function (c) {
+        var b = getComputedStyle(c, '::before');
+        return b.content !== 'none' && b.width === '3px' && b.position === 'absolute';
+      }).length
     };
   })()`);
-  check('390px 物理版块：20 张卡片全部落在视口内、无横向溢出',
-    mPhy.sw <= mPhy.iw + 1 && mPhy.cards === 20 && mPhy.overflow === 0, JSON.stringify(mPhy));
+  check('390px 物理版块：20 张卡片全部落在视口内、无横向溢出、20 张站内页面卡片指示条仍在',
+    mPhy.sw <= mPhy.iw + 1 && mPhy.cards === 20 && mPhy.overflow === 0 && mPhy.bars === 20, JSON.stringify(mPhy));
 
   // 独立页面（概念页 / 真题页）在 390px 下不溢出
   await goto(ORIGIN + '/pages/concepts/projectile-motion.html');
