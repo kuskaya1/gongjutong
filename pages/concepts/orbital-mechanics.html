@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>天体运动与轨道 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="天体运动与轨道互动笔记：开普勒定律与椭圆轨道、万有引力定律、以及可调初速度的轨道模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">天体运动与轨道</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>天体运动与轨道</h1>
+      <p class="lead">探索由开普勒定律与牛顿万有引力支配的天体之舞。</p>
+    </header>
+
+    <!-- 第 1 节：开普勒定律 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 运动</p>
+          <h2>开普勒定律</h2>
+          <p>
+            约翰内斯·开普勒发现：行星沿<strong>椭圆轨道</strong>运行，太阳位于其中一个焦点上。这一观察从根本上改变了我们对太阳系的理解。
+          </p>
+          <div class="math-block">
+            $$r = \frac{p}{1 + e \cos \theta}$$
+          </div>
+          <p>
+            开普勒第二定律指出：连接行星与太阳的线段，在相等的时间内扫过相等的面积。这意味着行星离太阳越近（近日点）运动越快，越远（远日点）运动越慢。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-eccentricity">离心率（$e$） <span id="val-eccentricity">0.6</span></label>
+              <input type="range" id="input-eccentricity" min="0.0" max="0.8" step="0.05" value="0.6">
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-text">显示扫过面积</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="toggle-sweep" aria-label="显示扫过面积">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <p class="sim-hint">蓝色大点是太阳，灰色小点是椭圆的另一个（空的）焦点。打开「扫过面积」可以看到：靠近太阳时，同样时间内扫过的扇形又短又宽。</p>
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>花样滑冰运动员</h3>
+            <p>
+              想象一位旋转的花样滑冰运动员：把手臂收紧（减小半径）就会转得更快，以此保持角动量守恒。同样，行星越靠近太阳，公转速度也越快。
+            </p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-kepler" role="img" aria-label="开普勒轨道模拟：行星绕太阳沿椭圆轨道运行，可显示扫过的面积"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：万有引力 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 力</p>
+          <h2>万有引力</h2>
+          <p>
+            艾萨克·牛顿把行星的运动与苹果的下落统一起来。他提出：任意两个质点之间都存在引力，其大小与两者质量的乘积成正比，与它们之间距离的平方成反比。
+          </p>
+          <div class="math-block">
+            $$F = G \frac{m_1 m_2}{r^2}$$
+          </div>
+          <p>
+            其中 $G$ 是引力常量。正是这个平方反比定律，造就了我们在宇宙中观测到的稳定椭圆轨道。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-m1">质量 1（$m_1$） <span id="val-m1">40</span></label>
+              <input type="range" id="input-m1" min="10" max="80" step="5" value="40">
+            </div>
+            <div class="slider-group">
+              <label for="input-m2">质量 2（$m_2$） <span id="val-m2">20</span></label>
+              <input type="range" id="input-m2" min="5" max="40" step="5" value="20">
+            </div>
+            <div class="slider-group">
+              <label for="input-r">距离（$r$） <span id="val-r">150</span></label>
+              <input type="range" id="input-r" min="80" max="250" step="10" value="150">
+            </div>
+            <p class="sim-hint">背景的红色雾状区域是引力势的强弱分布；两颗球的大小随质量变化，红蓝箭头是彼此之间的引力。</p>
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>绳球</h3>
+            <p>
+              引力就像绳球运动里的那根绳子，不断把球拉向立柱（中心）。如果没有这股拉力，球就会沿直线飞出去。
+            </p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-gravity" role="img" aria-label="万有引力模拟：两颗天体之间的引力随质量与距离变化"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：轨道模拟 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-3">03 · 模拟</p>
+          <h2>轨道运行</h2>
+          <p>
+            调整初速度和行星质量，看它们怎样改变轨道：太慢，行星会一头撞向恒星；太快，它会逃逸到深空（双曲线轨道）。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-v">初速度（$v$） <span id="val-v">3.0</span></label>
+              <input type="range" id="input-v" min="1.0" max="6.0" step="0.1" value="3.0">
+            </div>
+            <div class="slider-group">
+              <label for="input-m">行星质量（$m$） <span id="val-m">1.0</span></label>
+              <input type="range" id="input-m" min="0.5" max="5.0" step="0.5" value="1.0">
+            </div>
+            <div class="row-end">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-trail">清除轨迹</button>
+              <button type="button" class="btn btn-ink btn-sm" id="btn-reset">重置系统</button>
+            </div>
+            <p class="sim-hint">拖动滑块会立即用新的参数重新开始一次推演；初速度小于逃逸速度时是闭合的椭圆，超过之后轨道就张开了。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-orbit" role="img" aria-label="轨道模拟：行星在中心恒星引力作用下运动，留下轨迹"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Thornton, S. T., &amp; Marion, J. B.</strong>（2003）. <em>Classical Dynamics of Particles and Systems</em>.</li>
+        <li><strong>Murray, C. D., &amp; Dermott, S. F.</strong> <em>Solar System Dynamics</em>, Chapter 2.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+
+      initVisuals() {
+        this.addVisual(new KeplerVisual('canvas-kepler'));
+        this.addVisual(new GravityVisual('canvas-gravity'));
+        this.addVisual(new OrbitSimulation('canvas-orbit'));
+      },
+
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseVisual {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.bg = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.secondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+    }
+
+    class KeplerVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.time = 0;
+        this.e = 0.6;
+        this.showSweep = false;
+
+        const eInput = document.getElementById('input-eccentricity');
+        const sweepToggle = document.getElementById('toggle-sweep');
+
+        if (eInput) eInput.addEventListener('input', (e) => {
+          this.e = parseFloat(e.target.value);
+          document.getElementById('val-eccentricity').textContent = this.e;
+        });
+        if (sweepToggle) sweepToggle.addEventListener('change', (e) => {
+          this.showSweep = e.target.checked;
+        });
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.time += 0.015;
+
+        const a = Math.min(150 * this.scale, this.canvas.width * 0.4);
+        const e = this.e;
+        const b = a * Math.sqrt(1 - e * e);
+        const c = a * e;
+
+        const sunX = this.cx + c;
+        const sunY = this.cy;
+
+        // 轨道
+        this.ctx.strokeStyle = 'rgba(128,128,128,0.2)';
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.ellipse(this.cx, this.cy, a, b, 0, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        // 空焦点
+        this.ctx.fillStyle = this.color;
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.beginPath();
+        this.ctx.arc(this.cx - c, this.cy, 3 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.globalAlpha = 1.0;
+
+        // 用牛顿迭代解开普勒方程：M = E - e*sin(E)
+        const M = this.time % (Math.PI * 2);
+        let E = M;
+        for (let i = 0; i < 5; i++) {
+          E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        }
+
+        // 真近点角（nu）与向径（r）
+        const nu = 2 * Math.atan(Math.sqrt((1 + e) / (1 - e)) * Math.tan(E / 2));
+        const r = a * (1 - e * e) / (1 + e * Math.cos(nu));
+
+        const planetX = sunX + r * Math.cos(nu);
+        const planetY = sunY + r * Math.sin(nu);
+
+        // 扫过的面积
+        if (this.showSweep) {
+          this.ctx.fillStyle = this.secondary;
+          this.ctx.globalAlpha = 0.2;
+          this.ctx.beginPath();
+          this.ctx.moveTo(sunX, sunY);
+
+          const sweepM = 0.5;
+          for (let step = 0; step <= 20; step++) {
+            let tempM = M - sweepM * (step / 20);
+            let tempE = tempM;
+            for (let i = 0; i < 5; i++) tempE = tempE - (tempE - e * Math.sin(tempE) - tempM) / (1 - e * Math.cos(tempE));
+            let tempNu = 2 * Math.atan(Math.sqrt((1 + e) / (1 - e)) * Math.tan(tempE / 2));
+            let tempR = a * (1 - e * e) / (1 + e * Math.cos(tempNu));
+            this.ctx.lineTo(sunX + tempR * Math.cos(tempNu), sunY + tempR * Math.sin(tempNu));
+          }
+          this.ctx.closePath();
+          this.ctx.fill();
+          this.ctx.globalAlpha = 1.0;
+        }
+
+        // 速度矢量
+        const ndt = 40;
+        const dEdt = 1 / (1 - e * Math.cos(E));
+        const vx = -a * Math.sin(E) * dEdt;
+        const vy = b * Math.cos(E) * dEdt;
+
+        this.ctx.strokeStyle = this.accent;
+        this.ctx.lineWidth = 2 * this.scale;
+        if (typeof drawArrow === "function") {
+          drawArrow(this.ctx, planetX, planetY, planetX + vx * ndt * this.scale / a, planetY + vy * ndt * this.scale / a, 6 * this.scale);
+        }
+
+        // 太阳
+        this.ctx.fillStyle = this.accent;
+        this.ctx.beginPath();
+        this.ctx.arc(sunX, sunY, 15 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 行星
+        this.ctx.fillStyle = this.color;
+        this.ctx.beginPath();
+        this.ctx.arc(planetX, planetY, 8 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+    }
+
+    class GravityVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.dist = 150;
+        this.m1 = 40;
+        this.m2 = 20;
+        this.cacheCanvas = document.createElement('canvas');
+        this.cacheCanvas.width = 0;
+
+        const m1Input = document.getElementById('input-m1');
+        const m2Input = document.getElementById('input-m2');
+        const rInput = document.getElementById('input-r');
+
+        if (m1Input) m1Input.addEventListener('input', (e) => {
+          this.m1 = parseInt(e.target.value);
+          document.getElementById('val-m1').textContent = this.m1;
+          this.updateCache = true;
+        });
+        if (m2Input) m2Input.addEventListener('input', (e) => {
+          this.m2 = parseInt(e.target.value);
+          document.getElementById('val-m2').textContent = this.m2;
+          this.updateCache = true;
+        });
+        if (rInput) rInput.addEventListener('input', (e) => {
+          this.dist = parseInt(e.target.value);
+          document.getElementById('val-r').textContent = this.dist;
+          this.updateCache = true;
+        });
+        this.updateCache = true;
+      }
+
+      resize() {
+        super.resize();
+        if (this.cacheCanvas) {
+          this.cacheCanvas.width = this.canvas.width;
+          this.cacheCanvas.height = this.canvas.height;
+          this.updateCache = true;
+        }
+      }
+
+      draw() {
+        const dist = this.dist;
+
+        // 按画布宽度缩放显示距离
+        const maxAllowedDist = 250;
+        const targetMaxPx = (this.canvas.width / this.scale) * 0.7;
+        const distScale = Math.min(1, targetMaxPx / maxAllowedDist);
+        const drawDist = dist * distScale;
+
+        const p1x = this.cx - drawDist * this.scale / 2;
+        const p2x = this.cx + drawDist * this.scale / 2;
+
+        if (this.updateCache && this.cacheCanvas.width > 0) {
+          const ctx = this.cacheCanvas.getContext('2d');
+          ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+          const resolution = 6 * this.scale;
+          ctx.fillStyle = this.secondary;
+
+          for (let x = 0; x < this.canvas.width; x += resolution) {
+            for (let y = 0; y < this.canvas.height; y += resolution) {
+              const dx1 = x - p1x;
+              const dy1 = y - this.cy;
+              const r1 = Math.sqrt(dx1 * dx1 + dy1 * dy1) || 1;
+
+              const dx2 = x - p2x;
+              const dy2 = y - this.cy;
+              const r2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) || 1;
+
+              const potential = (this.m1 / r1) + (this.m2 / r2);
+              const intensity = Math.min(potential * 3, 1.0);
+
+              if (intensity > 0.05) {
+                ctx.globalAlpha = intensity * 0.4;
+                ctx.fillRect(x, y, resolution, resolution);
+              }
+            }
+          }
+          ctx.globalAlpha = 1.0;
+          this.updateCache = false;
+        }
+
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        if (this.cacheCanvas.width > 0) {
+          this.ctx.drawImage(this.cacheCanvas, 0, 0);
+        }
+
+        const G_vis = 5000;
+        const force = G_vis * (this.m1 * this.m2) / (dist * dist);
+        const vecLen = Math.min(force * this.scale * distScale, 120 * this.scale);
+
+        this.ctx.fillStyle = this.accent;
+        this.ctx.beginPath();
+        this.ctx.arc(p1x, this.cy, Math.sqrt(this.m1) * 3 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        this.ctx.fillStyle = this.color;
+        this.ctx.beginPath();
+        this.ctx.arc(p2x, this.cy, Math.sqrt(this.m2) * 3 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        this.ctx.strokeStyle = this.secondary;
+        this.ctx.lineWidth = 3 * this.scale;
+        if (typeof drawArrow === "function") {
+          drawArrow(this.ctx, p1x, this.cy, p1x + vecLen, this.cy, 10 * this.scale);
+          drawArrow(this.ctx, p2x, this.cy, p2x - vecLen, this.cy, 10 * this.scale);
+        }
+
+        this.ctx.fillStyle = this.color;
+        this.ctx.font = `${14 * this.scale}px Inter`;
+        this.ctx.textAlign = "center";
+        this.ctx.fillText(`r = ${Math.round(dist)}`, this.cx, this.cy - (Math.sqrt(this.m1) * 3 * this.scale) - 10 * this.scale);
+        this.ctx.fillStyle = this.secondary;
+        this.ctx.fillText(`F ∝ ${Math.round(force)}`, this.cx, this.cy + 30 * this.scale);
+      }
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, headLen = 10) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+
+    class OrbitSimulation extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.G = 300;
+        this.reset();
+
+        const vInput = document.getElementById('input-v');
+        const mInput = document.getElementById('input-m');
+        const btnReset = document.getElementById('btn-reset');
+        const btnClear = document.getElementById('btn-clear-trail');
+
+        if (vInput) vInput.addEventListener('input', (e) => {
+          document.getElementById('val-v').textContent = parseFloat(e.target.value).toFixed(1);
+          this.reset();
+        });
+        if (mInput) mInput.addEventListener('input', (e) => {
+          document.getElementById('val-m').textContent = parseFloat(e.target.value).toFixed(1);
+          this.reset();
+        });
+        if (btnReset) btnReset.addEventListener('click', () => this.reset());
+        if (btnClear) btnClear.addEventListener('click', () => { this.path = []; });
+      }
+
+      reset() {
+        const vx_input = parseFloat(document.getElementById('input-v').value || 3.0);
+        const m_input = parseFloat(document.getElementById('input-m').value || 1.0);
+
+        this.planet = {
+          x: 0,
+          y: -150,
+          vx: vx_input * 2,
+          vy: 0,
+          mass: m_input
+        };
+        this.sun = {
+          x: 0,
+          y: 0,
+          mass: 50
+        };
+        this.path = [];
+
+        const rSq = Math.max(1, (this.sun.x - this.planet.x) ** 2 + (this.sun.y - this.planet.y) ** 2);
+        const r = Math.sqrt(rSq);
+        const F = (this.G * this.sun.mass) / rSq;
+        this.planet.ax = F * (this.sun.x - this.planet.x) / r;
+        this.planet.ay = F * (this.sun.y - this.planet.y) / r;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const dt = 0.05;
+        const steps = 10;
+
+        for (let i = 0; i < steps; i++) {
+          const p = this.planet;
+
+          p.x += p.vx * dt + 0.5 * p.ax * dt * dt;
+          p.y += p.vy * dt + 0.5 * p.ay * dt * dt;
+
+          const dx = this.sun.x - p.x;
+          const dy = this.sun.y - p.y;
+          const distSq = Math.max(1, dx * dx + dy * dy);
+          const dist = Math.sqrt(distSq);
+
+          if (dist < 15) {
+            p.vx *= 0.8;
+            p.vy *= 0.8;
+            continue;
+          }
+
+          const F = (this.G * this.sun.mass) / distSq;
+          const new_ax = F * (dx / dist);
+          const new_ay = F * (dy / dist);
+
+          p.vx += 0.5 * (p.ax + new_ax) * dt;
+          p.vy += 0.5 * (p.ay + new_ay) * dt;
+
+          p.ax = new_ax;
+          p.ay = new_ay;
+        }
+
+        if (this.path.length === 0 || Math.hypot(this.path[this.path.length - 1].x - this.planet.x, this.path[this.path.length - 1].y - this.planet.y) > 3) {
+          this.path.push({ x: this.planet.x, y: this.planet.y });
+          if (this.path.length > 700) this.path.shift();
+        }
+
+        // 按屏幕尺寸动态计算轨道绘制比例
+        const maxOrbitRadius = 250;
+        const targetMaxPx = Math.min(this.cx, this.cy) * 0.75;
+        const drawScale = Math.min(this.scale, targetMaxPx / (maxOrbitRadius / this.scale));
+
+        const sunScreenX = this.cx + this.sun.x * drawScale;
+        const sunScreenY = this.cy + this.sun.y * drawScale;
+        const pScreenX = this.cx + this.planet.x * drawScale;
+        const pScreenY = this.cy + this.planet.y * drawScale;
+
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.beginPath();
+        this.path.forEach((p, i) => {
+          const px = this.cx + p.x * drawScale;
+          const py = this.cy + p.y * drawScale;
+          if (i === 0) this.ctx.moveTo(px, py); else this.ctx.lineTo(px, py);
+        });
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1.0;
+
+        const vScale = 3 * drawScale;
+        this.ctx.strokeStyle = this.accent;
+        this.ctx.lineWidth = 2 * this.scale;
+        if (typeof drawArrow === "function") {
+          drawArrow(this.ctx, pScreenX, pScreenY, pScreenX + this.planet.vx * vScale, pScreenY + this.planet.vy * vScale, 6 * this.scale);
+        }
+
+        this.ctx.fillStyle = this.accent;
+        this.ctx.beginPath();
+        this.ctx.arc(sunScreenX, sunScreenY, 20 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.shadowBlur = 20;
+        this.ctx.shadowColor = this.accent;
+        this.ctx.fill();
+        this.ctx.shadowBlur = 0;
+
+        this.ctx.fillStyle = this.secondary;
+        this.ctx.beginPath();
+        this.ctx.arc(pScreenX, pScreenY, (5 + this.planet.mass) * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

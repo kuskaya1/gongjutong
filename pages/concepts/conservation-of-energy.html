@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>能量守恒 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="能量守恒互动笔记：单摆里的势能与动能互换、过山车俯冲、弹簧的弹性势能，以及摩擦生热——三组实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">能量守恒</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>能量守恒</h1>
+      <p class="lead">能量既不能被创造，也不能被消灭，只能从一种形式转化为另一种形式。孤立系统中的总能量保持不变。</p>
+    </header>
+
+    <!-- 第 1 节：原理 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 原理</p>
+          <h2>能量的转化</h2>
+          <p>
+            单摆是能量转化的经典例子：摆向下摆时失去重力势能（$PE$）、获得动能（$KE$）；向上摆时过程反过来。
+          </p>
+          <div class="math-block">
+            $$E_{total} = KE + PE = \text{constant}$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">现实系统</span>
+            <h3>摩擦与热</h3>
+            <p>
+              现实中不可能做到完全孤立。空气阻力和支点处的摩擦会慢慢把单摆的机械能转化为热能（热量），使摆动逐渐衰减。能量并没有消失，只是变成了不太有用的形式。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-primary btn-block" id="btn-release1">释放单摆</button>
+            <div class="slider-group">
+              <label for="input-angle">初始角度（<span id="val-angle">45</span>°）</label>
+              <input type="range" id="input-angle" min="10" max="80" step="1" value="45">
+            </div>
+            <div class="slider-group">
+              <label for="input-damping">阻尼 / 摩擦（<span id="val-damping">0.0</span>）</label>
+              <input type="range" id="input-damping" min="0" max="0.05" step="0.005" value="0.0">
+            </div>
+            <p class="sim-hint">点击「释放单摆」开始摆动；柱条实时显示势能、动能与总能量。把阻尼调大，总能量会逐渐减少——它转化成了热。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-pendulum" role="img" aria-label="单摆能量模拟：释放后势能与动能交替变化，柱条显示能量占比"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：重力势能转化为动能 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 重力势能转化为动能</p>
+          <h2>过山车的俯冲</h2>
+          <p>
+            重力势能取决于物体的质量与高度。物体下落时，这部分能量会转化为动能。如果下落过程中没有摩擦，全部 $PE$ 都会变成 $KE$。
+          </p>
+          <div class="math-block">
+            $$PE = mgh \quad \rightarrow \quad KE = \frac{1}{2}mv^2$$
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-secondary btn-block" id="btn-drop2">放下小车</button>
+            <div class="slider-group">
+              <label for="input-height">下落高度 <span id="val-height">100</span> m</label>
+              <input type="range" id="input-height" min="20" max="150" step="5" value="100">
+            </div>
+            <p class="sim-hint">小车从高处滑下：右上角的势能柱逐渐降低，动能柱同步升高，两者之和保持不变。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-rollercoaster" role="img" aria-label="过山车模拟：小车沿轨道俯冲，势能转化为动能"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：弹性势能 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-3">03 · 弹性势能</p>
+          <h2>弹簧与振动</h2>
+          <p>
+            能量也可以储存在弹性材料的形变里，比如弹簧。储存的能量与偏离平衡位置的位移 $x$ 的平方成正比。
+          </p>
+          <div class="math-block">
+            $$PE_{elastic} = \frac{1}{2}kx^2$$
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-ink btn-block" id="btn-pull3">拉伸并释放弹簧</button>
+            <div class="slider-group">
+              <label for="input-k">劲度系数（$k$） <span id="val-k">20</span> N/m</label>
+              <input type="range" id="input-k" min="5" max="50" step="5" value="20">
+            </div>
+            <div class="slider-group">
+              <label for="input-x">振幅（$x$） <span id="val-x">50</span> cm</label>
+              <input type="range" id="input-x" min="10" max="100" step="10" value="50">
+            </div>
+            <div class="slider-group">
+              <label for="input-spring-damping">阻尼 / 摩擦 <span id="val-spring-damping">0.02</span></label>
+              <input type="range" id="input-spring-damping" min="0" max="0.1" step="0.01" value="0.02">
+            </div>
+            <p class="sim-hint">第三根红色柱条是「热能」：阻尼越大，机械能越快转化为热，柱子也越长。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-spring" role="img" aria-label="弹簧振子模拟：弹性势能、动能与热能三根柱条此消彼长"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Joule, J. P.</strong>（1845）. <em>On the Mechanical Equivalent of Heat</em>（《论热的机械当量》）.</li>
+        <li><strong>Feynman, R. P.</strong>（1963）. <em>The Feynman Lectures on Physics, Vol. 1</em>（Conservation of Energy）.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+      initVisuals() {
+        this.addVisual(new PendulumSim('canvas-pendulum'));
+        this.addVisual(new RollercoasterSim('canvas-rollercoaster'));
+        this.addVisual(new SpringSim('canvas-spring'));
+      },
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseSim {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        setTimeout(() => { this.resize(); this.loop(); }, 50);
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.accentSecondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+        this.bgColor = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        // 保证画面贴合父容器，不溢出
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
+        this.scale = window.devicePixelRatio || 2;
+        this.canvas.width = rect.width * this.scale;
+        this.canvas.height = rect.height * this.scale;
+        this.w = rect.width;
+        this.h = rect.height;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+      // 能量柱：按设备分辨率缩放
+      drawEnergyBar(x, y, label, labelColor, fillLevel, fillColor, maxH = 100) {
+        const w = 30 * this.scale;
+        const h = maxH * this.scale;
+        const filledH = (fillLevel * maxH) * this.scale;
+        const px = x * this.scale;
+        const py = y * this.scale;
+
+        // 外框
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.strokeRect(px, py - h, w, h);
+        this.ctx.globalAlpha = 1.0;
+
+        // 填充
+        this.ctx.fillStyle = fillColor || labelColor;
+        this.ctx.fillRect(px, py - filledH, w, filledH);
+
+        // 标注
+        this.ctx.fillStyle = labelColor;
+        const fontSize = 14 * this.scale;
+        this.ctx.font = `500 ${fontSize}px sans-serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(label, px + w / 2, py + (20 * this.scale));
+      }
+    }
+
+    // ==========================
+    // 1. 单摆
+    // ==========================
+    class PendulumSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.angle = 45 * Math.PI / 180;
+        this.velocity = 0;
+        this.length = 150;
+        this.gravity = 0.5;
+        this.damping = 0;
+        this.running = false;
+
+        this.initialAngle = this.angle;
+
+        const inputAngle = document.getElementById('input-angle');
+        const inputDamping = document.getElementById('input-damping');
+        const btnRelease = document.getElementById('btn-release1');
+
+        inputAngle.addEventListener('input', (e) => {
+          if (this.running) return;
+          document.getElementById('val-angle').textContent = e.target.value;
+          this.angle = parseFloat(e.target.value) * Math.PI / 180;
+          this.initialAngle = this.angle;
+          this.velocity = 0;
+        });
+
+        inputDamping.addEventListener('input', (e) => {
+          document.getElementById('val-damping').textContent = e.target.value;
+          this.damping = parseFloat(e.target.value);
+        });
+
+        btnRelease.addEventListener('click', () => {
+          if (!this.running) {
+            this.running = true;
+            btnRelease.textContent = "停止 / 重置";
+          } else {
+            this.running = false;
+            this.angle = this.initialAngle;
+            this.velocity = 0;
+            btnRelease.textContent = "释放单摆";
+          }
+        });
+      }
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.length = Math.min(this.w * 0.35, this.h * 0.45);
+
+        if (this.running) {
+          let acceleration = (-1 * this.gravity / this.length) * Math.sin(this.angle);
+          this.velocity += acceleration;
+          this.velocity *= (1 - this.damping); // 施加阻尼 / 摩擦
+          this.angle += this.velocity;
+        }
+
+        // 悬点
+        const px = this.canvas.width / 2;
+        const py = 50 * this.scale;
+
+        // 摆球位置
+        const scaledL = this.length * this.scale;
+        const bx = px + scaledL * Math.sin(this.angle);
+        const by = py + scaledL * Math.cos(this.angle);
+
+        // 摆线
+        this.ctx.beginPath();
+        this.ctx.moveTo(px, py);
+        this.ctx.lineTo(bx, by);
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.stroke();
+
+        // 摆球
+        this.ctx.beginPath();
+        this.ctx.arc(bx, by, 12 * this.scale, 0, 2 * Math.PI);
+        this.ctx.fillStyle = this.accent;
+        this.ctx.fill();
+
+        // 按最大高度粗估各项能量
+        const hMax = this.length * (1 - Math.cos(this.initialAngle));
+        const hCur = this.length * (1 - Math.cos(this.angle));
+
+        let pePercent = hCur / hMax;
+        let kePercent = (this.velocity * this.velocity * this.length * 10) / hMax;
+        // 这里是粗略估计，只为可视化，做一次截断
+        if (pePercent > 1) pePercent = 1; if (pePercent < 0) pePercent = 0;
+        if (kePercent > 1) kePercent = 1; if (kePercent < 0) kePercent = 0;
+
+        // 因阻尼损失的能量，用「总能量池」缩小来体现
+        const currentMaxEnergy = this.running && this.damping > 0 ? (Math.abs(this.angle) / this.initialAngle) : 1;
+
+        if (this.w < 500) {
+          // 窄屏：能量柱横排放在底部中间，避免遮挡
+          this.drawEnergyBar(this.w / 2 - 60, this.h - 30, "势能", this.accent, pePercent * currentMaxEnergy, null, 50);
+          this.drawEnergyBar(this.w / 2 - 15, this.h - 30, "动能", "#3498db", kePercent * currentMaxEnergy, null, 50);
+          this.drawEnergyBar(this.w / 2 + 30, this.h - 30, "总能量", this.color, currentMaxEnergy, "rgba(100,100,100,0.5)", 50);
+        } else {
+          this.drawEnergyBar(this.w - 180, this.h - 50, "势能", this.accent, pePercent * currentMaxEnergy);
+          this.drawEnergyBar(this.w - 120, this.h - 50, "动能", "#3498db", kePercent * currentMaxEnergy);
+          this.drawEnergyBar(this.w - 60, this.h - 50, "总能量", this.color, currentMaxEnergy, "rgba(100,100,100,0.5)");
+        }
+      }
+    }
+
+    // ==========================
+    // 2. 过山车（基于物理计算）
+    // ==========================
+    class RollercoasterSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.dropHeight = 100;
+        this.gravity = 9.8;
+
+        // 轨道几何，定义在 0 ~ 1 的坐标域里
+        this.trackPoints = [
+          { x: 0.1, y: 1.0 },   // 顶部起点
+          { x: 0.3, y: 1.0 },   // 起始平段
+          { x: 0.6, y: 0.05 },  // 俯冲到底
+          { x: 0.9, y: 0.05 },  // 平段末端
+          { x: 1.0, y: 0.05 }
+        ];
+
+        this.cartSpeed = 0; // m/s
+        this.cartPos = 0.1; // 轨道参数 t
+
+        this.running = false;
+
+        document.getElementById('input-height').addEventListener('input', e => {
+          this.dropHeight = parseFloat(e.target.value);
+          document.getElementById('val-height').textContent = this.dropHeight;
+          this.resetCart();
+        });
+
+        document.getElementById('btn-drop2').addEventListener('click', () => {
+          if (this.running) this.resetCart();
+          else {
+            this.running = true;
+            document.getElementById('btn-drop2').textContent = "重置小车";
+          }
+        });
+        this.resetCart();
+      }
+
+      resetCart() {
+        this.running = false;
+        this.cartSpeed = 0;
+        this.cartPos = 0.05; // 起始 x 参数
+        document.getElementById('btn-drop2').textContent = "放下小车";
+      }
+
+      // 轨道曲线的平滑插值
+      getTrackY(xParam) {
+        if (xParam <= 0.1) return 1.0;
+        if (xParam >= 0.7) return 0.05;
+
+        // 在 0.1 与 0.7 之间做 smoothstep
+        // t 从 0 到 1
+        let t = (xParam - 0.1) / 0.6;
+        let smooth = t * t * (3 - 2 * t);
+        return 1.0 - (smooth * 0.95);
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 像素坐标映射
+        const baseY = this.h - 50;
+        // 高度换算系数：把 0-1 的下落高度映射成随画布高度变化的像素
+        const maxTrackHeight = this.h * 0.55;
+        const hScaling = maxTrackHeight * (this.dropHeight / 150);
+        const topY = baseY - hScaling;
+
+        // 轨道
+        this.ctx.beginPath();
+        for (let px = 0; px <= this.w; px += 2) {
+          let rx = px / this.w;
+          let ry = this.getTrackY(rx);
+          // 把 ry（0: baseY，1: topY）映射成像素
+          let pixelY = baseY - (ry * hScaling);
+
+          if (px === 0) this.ctx.moveTo(px * this.scale, pixelY * this.scale);
+          else this.ctx.lineTo(px * this.scale, pixelY * this.scale);
+        }
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 3 * this.scale;
+        this.ctx.stroke();
+
+        // 物理步进
+        const dt = 0.016 * 3.0; // 约 60fps 的 dt，再放大 1.25 倍
+
+        // 当前点的切线斜率 → 加速度
+        const deltaX = 0.001;
+        const currentYTrack = this.getTrackY(this.cartPos);
+        const peekYTrack = this.getTrackY(this.cartPos + deltaX);
+        // dy 是轨道坐标单位，换算成实际米数后才可用
+        const dy = peekYTrack - currentYTrack; // 负值表示在下坡
+        const slopeAngle = Math.atan2(-dy * this.dropHeight, deltaX * this.w);
+
+        // 沿斜面的重力加速度分量
+        const acceleration = this.gravity * Math.sin(slopeAngle);
+
+        if (this.running) {
+          if (this.cartSpeed === 0 && this.cartPos <= 0.1) this.cartSpeed = 1.0; // 起步推力
+          this.cartSpeed += acceleration * dt;
+          // 按速度推进轨道位置
+          // 速度单位是 m/s，折算到 0-1 的轨道坐标
+          this.cartPos += (this.cartSpeed * dt) / (this.w / 2);
+
+          if (this.cartPos > 0.9) {
+            this.cartSpeed *= 0.95; // 末端加一点摩擦让它停下
+          }
+          if (this.cartPos > 1.2) this.resetCart();
+        }
+
+        // 画小车
+        let cy = this.getTrackY(this.cartPos);
+        let cxPixel = this.cartPos * this.w;
+        let cyPixel = baseY - (cy * hScaling);
+
+        this.ctx.fillStyle = this.accentSecondary;
+        this.ctx.beginPath();
+        this.ctx.arc(cxPixel * this.scale, cyPixel * this.scale, 8 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 能量显示
+        // 初始高度代表初始重力势能
+        let currentHeightMeters = cy * this.dropHeight;
+        let pe = this.gravity * currentHeightMeters; // 每千克质量
+        let maxPe = this.gravity * this.dropHeight;
+        let ke = 0.5 * this.cartSpeed * this.cartSpeed; // 每千克质量
+
+        // 用最大能量封顶，抵消离散积分带来的漂移
+        let tot = pe + ke;
+        if (tot > maxPe) {
+          ke = maxPe - pe;
+          if (ke < 0) ke = 0;
+        }
+
+        const fontSize = Math.max(10 * this.scale, Math.min(14 * this.scale, this.canvas.width * 0.045));
+        this.ctx.font = `600 ${fontSize}px sans-serif`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.textAlign = 'right';
+        this.ctx.fillText(`速度：${Math.abs(this.cartSpeed).toFixed(1)} m/s`, this.w * this.scale - 15 * this.scale, 30 * this.scale);
+
+        // 能量柱（势能 & 动能）
+        if (this.w < 500) {
+          this.drawEnergyBar(this.w - 100, 70, "势能", this.accentSecondary, pe / maxPe, null, 40);
+          this.drawEnergyBar(this.w - 50, 70, "动能", "#3498db", ke / maxPe, null, 40);
+        } else {
+          this.drawEnergyBar(this.w - 120, 140, "势能", this.accentSecondary, pe / maxPe, null, 60);
+          this.drawEnergyBar(this.w - 60, 140, "动能", "#3498db", ke / maxPe, null, 60);
+        }
+      }
+    }
+
+    // ==========================
+    // 3. 弹簧（基于物理计算）
+    // ==========================
+    class SpringSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.k = 20;
+        this.amp = 50;
+        this.mass = 5;
+        this.damping = 0.02;
+
+        this.pos = 0;
+        this.vel = 0;
+        this.running = false;
+
+        this.thermalEnergy = 0;
+
+        document.getElementById('input-k').addEventListener('input', e => {
+          this.k = parseFloat(e.target.value);
+          document.getElementById('val-k').textContent = this.k;
+        });
+
+        document.getElementById('input-x').addEventListener('input', e => {
+          this.amp = parseFloat(e.target.value);
+          document.getElementById('val-x').textContent = this.amp;
+          if (!this.running) this.pos = this.amp;
+        });
+
+        document.getElementById('input-spring-damping').addEventListener('input', e => {
+          this.damping = parseFloat(e.target.value);
+          document.getElementById('val-spring-damping').textContent = this.damping;
+        });
+
+        document.getElementById('btn-pull3').addEventListener('click', () => {
+          this.running = !this.running;
+          if (!this.running) {
+            this.vel = 0;
+            this.pos = this.amp; // 回到被拉开的位置
+            this.thermalEnergy = 0;
+            document.getElementById('btn-pull3').textContent = "拉伸并释放弹簧";
+          } else {
+            document.getElementById('btn-pull3').textContent = "停止 / 重置";
+            this.thermalEnergy = 0; // 新一次振动开始时清零
+          }
+        });
+
+        this.pos = this.amp; // 初始：静止但被拉开
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const dt = 0.16; // 时间步长
+
+        if (this.running) {
+          // 胡克定律：F = -kx
+          // 阻尼力：F_damping = -c * v
+          const springForce = -this.k * this.pos;
+          const dampingForce = -this.damping * this.vel * 100; // 为视觉效果做了缩放
+
+          const accel = (springForce + dampingForce) / this.mass;
+
+          this.vel += accel * dt;
+          this.pos += this.vel * dt;
+
+          // 由摩擦力做的功累积热能：W = F_d * d
+          // 用抽象量表示损耗掉的热量
+          this.thermalEnergy += Math.abs(dampingForce * (this.vel * dt));
+        }
+
+        const px = (this.w / 2) * this.scale;
+        // 窄屏时把弹簧整体上移，避免和底部柱条重叠
+        const py = (this.w < 500 ? this.h * 0.4 : this.h / 2) * this.scale;
+
+        // 按画布宽度动态缩放位移，保证物块不跑出画面
+        const maxDisplacementPx = this.w * 0.28;
+        const dispScale = maxDisplacementPx / 100; // 最大振幅 100
+        const blockX = px + (this.pos * dispScale * this.scale);
+
+        // 墙——窄屏时靠近边缘，节省空间
+        const wallX = (this.w < 500 ? 25 : 50) * this.scale;
+        const wallWidth = (this.w < 500 ? 12 : 20) * this.scale;
+        this.ctx.fillStyle = this.color;
+        this.ctx.fillRect(wallX, py - 40 * this.scale, wallWidth, 80 * this.scale);
+
+        // 弹簧
+        const springStart = wallX + wallWidth;
+        this.ctx.beginPath();
+        this.ctx.moveTo(springStart, py);
+        const coils = 12;
+        const springLen = blockX - springStart;
+        for (let i = 1; i <= coils; i++) {
+          const cx = springStart + (springLen / coils) * i - (springLen / (coils * 2));
+          const cy = py + (i % 2 === 0 ? 15 : -15) * this.scale;
+          this.ctx.lineTo(cx, cy);
+          this.ctx.lineTo(cx + (springLen / (coils * 2)), py);
+        }
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.stroke();
+
+        // 物块——窄屏时尺寸小一些
+        const blockWidth = (this.w < 500 ? 40 : 60) * this.scale;
+        this.ctx.fillStyle = this.accent;
+        this.ctx.fillRect(blockX, py - blockWidth / 2, blockWidth, blockWidth);
+
+        // 能量计算（真实物理公式）
+        const maxEnergy = 0.5 * this.k * (this.amp * this.amp);
+        const currentPE = 0.5 * this.k * (this.pos * this.pos);
+        // KE = 1/2 m v^2，系数用来把视觉坐标换算成物理量
+        let currentKE = 0.5 * this.mass * (this.vel * this.vel) * 20;
+
+        // 归一化成柱条高度
+        let pePercent = currentPE / maxEnergy;
+        let kePercent = currentKE / maxEnergy;
+        let thPercent = this.thermalEnergy / maxEnergy;
+
+        // 粗略模型带来的舍入做截断
+        if (pePercent > 1) pePercent = 1; if (pePercent < 0) pePercent = 0;
+        if (kePercent > 1) kePercent = 1; if (kePercent < 0) kePercent = 0;
+        if (thPercent > 1) thPercent = 1;
+
+        // 能量柱
+        if (this.w < 500) {
+          this.drawEnergyBar(this.w / 2 - 60, this.h - 30, "势能", this.accent, pePercent, null, 40);
+          this.drawEnergyBar(this.w / 2 - 15, this.h - 30, "动能", "#3498db", kePercent, null, 40);
+          this.drawEnergyBar(this.w / 2 + 30, this.h - 30, "热能", "#e74c3c", thPercent, null, 40);
+        } else {
+          this.drawEnergyBar(this.w - 180, this.h - 50, "势能", this.accent, pePercent);
+          this.drawEnergyBar(this.w - 120, this.h - 50, "动能", "#3498db", kePercent);
+          this.drawEnergyBar(this.w - 60, this.h - 50, "热能", "#e74c3c", thPercent);
+        }
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

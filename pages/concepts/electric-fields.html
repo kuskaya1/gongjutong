@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>电场 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="电场互动笔记：库仑定律、电场强度与电场线，以及可亲手放置正负电荷的电场发生器。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+  <style>
+    /* 本页自有样式：画布上的电荷工具条 */
+    .interactive-overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tool-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      color: #fff;
+      transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .tool-btn.active {
+      border-color: var(--text);
+      transform: scale(1.06);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .tool-pos { background: #ff4d4d; }
+    .tool-neg { background: #4d79ff; }
+
+    .tool-reset {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .tool-reset:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">电场</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>电场</h1>
+      <p class="lead">把支配带电粒子之间相互作用的那些看不见的力，变成看得见的画面。</p>
+    </header>
+
+    <!-- 第 1 节：库仑定律 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 相互作用</p>
+          <h2>库仑定律</h2>
+          <p>
+            夏尔·奥古斯丁·德·库仑发现：两个点电荷之间的力，与它们电荷量的乘积成正比，与它们之间距离的平方成反比。
+          </p>
+          <div class="math-block">
+            $$F = k_e \frac{q_1 q_2}{r^2}$$
+          </div>
+          <p>
+            同种电荷相互排斥，异种电荷相互吸引。正是这种基本力把原子维系在一起，也支配着我们日常感受到的绝大多数现象。
+          </p>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>磁铁</h3>
+            <p>
+              两块磁铁的北极会互相推开（排斥），异名磁极则「啪」地吸在一起（吸引）——电荷之间的行为也是同样的道理。
+            </p>
+          </div>
+
+          <p class="sim-hint" style="margin-top:18px">画面中两个异种电荷相互吸引：距离越近，箭头越长，对应 $F \propto 1/r^2$。</p>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-coulomb" role="img" aria-label="库仑定律模拟：两个异种电荷相互吸引，距离往复变化，力箭头随之变长变短"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：电场 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 概念</p>
+          <h2>电场</h2>
+          <p>
+            与其想象「相隔一段距离的相互作用」，不如设想电荷在它周围的空间里激发出了一个「场」。放进这个场里的另一个电荷，直接与场发生作用。
+          </p>
+          <div class="math-block">
+            $$\vec{E} = \frac{\vec{F}}{q}$$
+          </div>
+          <p>
+            电场强度矢量 $\vec{E}$ 从正电荷出发、指向负电荷。它的大小表示单位正电荷在该点所受到的力。
+          </p>
+
+          <p class="sim-hint" style="margin-top:18px">正电荷周围，电场箭头不断向外扩散——这与「电场线起始于正电荷」的约定一致。</p>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-field-lines" role="img" aria-label="电场线模拟：正电荷周围向外辐射的电场箭头"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：动手玩 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-3">03 · 动手玩</p>
+          <h2>电场发生器</h2>
+          <p>
+            观察多个电荷共同形成的复杂场图。用右上角的控件在画布上放置正电荷或负电荷，实时看电场线如何重新排布。
+          </p>
+
+          <div class="usage">
+            <p class="usage-title">操作说明</p>
+            <ul>
+              <li>选择 <strong>+</strong> 或 <strong>-</strong> 电荷类型。</li>
+              <li>在画布任意位置点击，即可放置一个电荷。</li>
+              <li>观察电场箭头重新取向。</li>
+              <li>点击 <strong>重置</strong> 清空画布。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-playground" role="img" aria-label="电场发生器：点击画布放置正电荷或负电荷，观察电场箭头重新排布"></canvas>
+          <div class="interactive-overlay">
+            <button type="button" class="tool-btn tool-pos active" id="tool-pos" onclick="app.setTool(1)" aria-label="放置正电荷">+</button>
+            <button type="button" class="tool-btn tool-neg" id="tool-neg" onclick="app.setTool(-1)" aria-label="放置负电荷">-</button>
+            <button type="button" class="tool-reset" onclick="app.clearCharges()">重置</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Griffiths, D. J.</strong>（2017）. <em>Introduction to Electrodynamics</em>. Pearson.</li>
+        <li><strong>Purcell, E. M., &amp; Morin, D. J.</strong>（2013）. <em>Electricity and Magnetism</em>. Cambridge University Press.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+      toolType: 1, // 1 为正电荷，-1 为负电荷
+      playgroundVisual: null,
+
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+
+      setTool(type) {
+        this.toolType = type;
+        document.getElementById('tool-pos').classList.toggle('active', type === 1);
+        document.getElementById('tool-neg').classList.toggle('active', type === -1);
+        if (this.playgroundVisual) this.playgroundVisual.toolType = type;
+      },
+
+      clearCharges() {
+        if (this.playgroundVisual) this.playgroundVisual.reset();
+      },
+
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+
+      initVisuals() {
+        this.addVisual(new CoulombVisual('canvas-coulomb'));
+        this.addVisual(new FieldLinesVisual('canvas-field-lines'));
+        this.playgroundVisual = new PlaygroundVisual('canvas-playground');
+        this.playgroundVisual.toolType = this.toolType;
+        this.addVisual(this.playgroundVisual);
+      },
+
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    // 暴露给 HTML 里的内联事件处理
+    window.app = APP;
+
+    class BaseVisual {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.bg = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.red = '#FF5C5C';
+        this.blue = '#5C9CFF';
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+    }
+
+    class CoulombVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.dist = 100;
+        this.angle = 0;
+      }
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.angle += 0.02;
+
+        const minDist = this.canvas.width * 0.25;
+        const maxDist = this.canvas.width * 0.45;
+        this.dist = minDist + (Math.sin(this.angle) + 1) * 0.5 * (maxDist - minDist);
+
+        const q1 = { x: this.cx - this.dist / 2, size: 20 * this.scale, type: 1 };
+        const q2 = { x: this.cx + this.dist / 2, size: 20 * this.scale, type: -1 };
+
+        // 画电荷
+        this.drawCharge(q1);
+        this.drawCharge(q2);
+
+        // 力的矢量（异种电荷相互吸引）——随画布宽度缩放
+        const forceMag = (this.canvas.width * 0.18) * (minDist / this.dist);
+
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 3 * this.scale;
+
+        // q1 受到的力（指向 q2）
+        drawArrow(this.ctx, q1.x, this.cy, q1.x + forceMag, this.cy, 10 * this.scale);
+        // q2 受到的力（指向 q1）
+        drawArrow(this.ctx, q2.x, this.cy, q2.x - forceMag, this.cy, 10 * this.scale);
+
+        // 矢量标注
+        this.ctx.fillStyle = this.color;
+        this.ctx.font = `bold ${14 * this.scale}px Inter`;
+        this.ctx.textAlign = "center";
+        this.ctx.fillText("F", q1.x + forceMag / 2, this.cy - 15 * this.scale);
+        this.ctx.fillText("-F", q2.x - forceMag / 2, this.cy - 15 * this.scale);
+      }
+
+      drawCharge(q) {
+        this.ctx.beginPath();
+        this.ctx.arc(q.x, this.cy, q.size / 2, 0, Math.PI * 2);
+        this.ctx.fillStyle = q.type > 0 ? this.red : this.blue;
+        this.ctx.fill();
+        this.ctx.fillStyle = "white";
+        this.ctx.font = `${20 * this.scale}px Inter`;
+        this.ctx.textBaseline = "middle";
+        this.ctx.textAlign = "center";
+        this.ctx.fillText(q.type > 0 ? "+" : "-", q.x, this.cy);
+      }
+    }
+
+    class FieldLinesVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.particles = [];
+        for (let i = 0; i < 40; i++) {
+          this.particles.push({
+            angle: Math.random() * Math.PI * 2,
+            dist: Math.random() * 200,
+            speed: 1 + Math.random()
+          });
+        }
+      }
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 中心的正电荷
+        this.ctx.beginPath();
+        this.ctx.arc(this.cx, this.cy, 20 * this.scale, 0, Math.PI * 2);
+        this.ctx.fillStyle = this.red; // 正
+        this.ctx.fill();
+        this.ctx.fillStyle = "white";
+        this.ctx.font = `bold ${18 * this.scale}px Inter`;
+        this.ctx.textAlign = "center";
+        this.ctx.textBaseline = "middle";
+        this.ctx.fillText("+", this.cx, this.cy);
+
+        // 向外移动的电场箭头
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+
+        const maxBoundary = Math.max(this.cx, this.cy) * 1.1;
+        this.particles.forEach(p => {
+          p.dist += p.speed * this.scale;
+          if (p.dist > maxBoundary) {
+            p.dist = 30 * this.scale;
+          }
+
+          const x = this.cx + Math.cos(p.angle) * p.dist;
+          const y = this.cy + Math.sin(p.angle) * p.dist;
+
+          // 画小箭头
+          const len = 15 * this.scale;
+          drawArrow(this.ctx, x, y, x + Math.cos(p.angle) * len, y + Math.sin(p.angle) * len, 5 * this.scale);
+        });
+      }
+    }
+
+    class PlaygroundVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.charges = [];
+        this.toolType = 1;
+
+        const handlePointer = (clientX, clientY) => {
+          const rect = this.canvas.getBoundingClientRect();
+          const x = (clientX - rect.left) * this.scale;
+          const y = (clientY - rect.top) * this.scale;
+          this.addCharge(x, y);
+        };
+
+        this.canvas.addEventListener('mousedown', (e) => {
+          handlePointer(e.clientX, e.clientY);
+        });
+
+        this.canvas.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (e.touches && e.touches[0]) {
+            handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: false });
+      }
+
+      reset() { this.charges = []; }
+
+      addCharge(x, y) {
+        this.charges.push({ x, y, type: this.toolType });
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 画电场矢量网格
+        const step = 25 * this.scale;
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.globalAlpha = 0.4;
+
+        for (let x = step / 2; x < this.canvas.width; x += step) {
+          for (let y = step / 2; y < this.canvas.height; y += step) {
+            // 计算 (x, y) 处的电场 E
+            let Ex = 0, Ey = 0;
+            if (this.charges.length === 0) continue;
+
+            this.charges.forEach(q => {
+              const dx = x - q.x;
+              const dy = y - q.y;
+              const r2 = dx * dx + dy * dy;
+              if (r2 < 400 * this.scale * this.scale) return; // 电荷内部
+              const r = Math.sqrt(r2);
+              const E = 4000 * this.scale * this.scale * q.type / r2; // 按比例缩放常数
+              Ex += E * (dx / r);
+              Ey += E * (dy / r);
+            });
+
+            const Emag = Math.sqrt(Ex * Ex + Ey * Ey);
+            if (Emag > 0.1) {
+              const len = Math.min(Emag * 50 * this.scale, step * 0.4);
+              const angle = Math.atan2(Ey, Ex);
+              drawArrow(this.ctx, x, y, x + Math.cos(angle) * len, y + Math.sin(angle) * len, 3 * this.scale);
+            }
+          }
+        }
+        this.ctx.globalAlpha = 1.0;
+
+        // 画电荷
+        this.charges.forEach(q => {
+          this.ctx.beginPath();
+          this.ctx.arc(q.x, q.y, 14 * this.scale, 0, Math.PI * 2);
+          this.ctx.fillStyle = q.type > 0 ? this.red : this.blue;
+          this.ctx.fill();
+          this.ctx.fillStyle = "white";
+          this.ctx.font = `bold ${16 * this.scale}px Inter`;
+          this.ctx.textAlign = "center";
+          this.ctx.textBaseline = "middle";
+          this.ctx.fillText(q.type > 0 ? "+" : "-", q.x, q.y);
+        });
+
+        // 空画布时的提示文字
+        if (this.charges.length === 0) {
+          this.ctx.fillStyle = this.color;
+          this.ctx.font = `italic ${16 * this.scale}px Inter`;
+          this.ctx.textAlign = "center";
+          this.ctx.textBaseline = "middle";
+          this.ctx.fillText("点击放置电荷", this.cx, this.cy);
+        }
+      }
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, headLen = 10) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // 箭头
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

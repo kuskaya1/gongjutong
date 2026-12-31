@@ -405,6 +405,28 @@
       );
     }
 
+    /* 站内独立页面（pages/ 下的静态 HTML）：相对路径原样写入 href，点击整页跳转，不经 SPA 路由 */
+    if (item.kind === 'page') {
+      return u.el('a', {
+        class: 'entry-card entry-page',
+        href: item.url,
+        'data-kind': 'page',
+        'data-entry': item.id,
+        'aria-label': item.title + '（站内页面，在当前页面打开）'
+      },
+        u.el('span', { class: 'entry-icon', 'aria-hidden': 'true', text: item.icon || '📘' }),
+        u.el('span', { class: 'entry-main' },
+          u.el('span', { class: 'entry-title', text: item.title }),
+          u.el('span', { class: 'entry-desc', text: item.desc || '' }),
+          u.el('span', { class: 'entry-meta' },
+            u.el('span', { class: 'badge info', text: '站内页面' }),
+            u.el('span', { class: 'badge', text: '当前页打开' })
+          )
+        ),
+        u.el('span', { class: 'entry-go', 'aria-hidden': 'true', text: '打开 →' })
+      );
+    }
+
     /* 外部链接：URL 原样写入 href（setAttribute），不设 target —— 点击在当前页面打开，不由 SPA 路由接管 */
     return u.el('a', {
       class: 'entry-card entry-link',

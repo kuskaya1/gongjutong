@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>磁场 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="磁场互动笔记：洛伦兹力与回旋运动、磁感线与高斯磁定律、电磁感应与楞次定律——三组可调参数的实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">磁场</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>磁场</h1>
+      <p class="lead">探索那些引导带电粒子运动、并构成电磁学基础的看不见的力。</p>
+    </header>
+
+    <!-- 第 1 节：洛伦兹力 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 力</p>
+          <h2>洛伦兹力</h2>
+          <p>
+            带电粒子在磁场中运动时，会受到一个同时垂直于它的速度与磁场方向的力。从极光到电动机的运转，这一基本力无处不在。
+          </p>
+          <div class="math-block">
+            $$\vec{F} = q(\vec{v} \times \vec{B})$$
+          </div>
+          <p>
+            叉乘意味着这个力总是垂直于速度与磁场所在的平面。于是带电粒子会走圆周或螺旋路径，而磁场力始终不对粒子做功。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="lorentz-b">磁感应强度（B） <span id="lorentz-b-value">1.0 T</span></label>
+              <input type="range" id="lorentz-b" min="0.1" max="2.0" step="0.1" value="1.0">
+            </div>
+            <div class="slider-group">
+              <label for="lorentz-v">速度（v） <span id="lorentz-v-value">1.0 x</span></label>
+              <input type="range" id="lorentz-v" min="0.1" max="2.0" step="0.1" value="1.0">
+            </div>
+            <p class="sim-hint">蓝色箭头是速度 $v$，红色箭头是磁场力 $F$；左上角读出回旋半径 $r = mv/qB$，调大 $B$、调小 $v$，半径就变小。</p>
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>陀螺的定轴性</h3>
+            <p>
+              旋转的陀螺会抵抗自身朝向的改变。类似地，带电粒子在磁场中也会「抗拒」走直线而拐弯——磁场力就像一只看不见的手，不停地把它往侧面推。
+            </p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-lorentz" role="img" aria-label="洛伦兹力模拟：带电粒子在磁场中做螺旋回旋运动"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：磁感线 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 图样</p>
+          <h2>磁感线</h2>
+          <p>
+            磁场用一条条闭合的磁感线来表示：它们总是从 N 极出来、进入 S 极。与电场不同，磁感线没有起点也没有终点——因为不存在磁单极子，它们只能形成连续闭合的回路。
+          </p>
+          <div class="math-block">
+            $$\oint \vec{B} \cdot d\vec{A} = 0$$
+          </div>
+          <p>
+            这个方程叫做磁场的高斯定律：穿过任意闭合曲面的净磁通量恒为零。每一条进入的磁感线都必须再穿出去，于是形成了我们在磁铁上看到的典型偶极图样。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="field-strength">磁场强度 <span id="field-strength-value">1.0</span></label>
+              <input type="range" id="field-strength" min="0.2" max="2.0" step="0.1" value="1.0">
+            </div>
+            <p class="sim-hint">中间红蓝两段是磁偶极子的两极，背景里的短箭头是它产生的矢量场；强度越大，箭头越长、磁极摆动越快。</p>
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>看不见的橡皮筋</h3>
+            <p>
+              想象从 N 极到 S 极绷着许多看不见的橡皮筋。磁感线就像这些橡皮筋：它们想尽可能地短，而且始终处于被拉紧的状态，总想把异名磁极拉到一起。
+            </p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-fieldlines" role="img" aria-label="磁偶极子矢量场模拟：短箭头显示磁场的方向与强弱"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：电磁感应 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">03 · 发现</p>
+          <h2>电磁感应</h2>
+          <p>
+            迈克尔·法拉第发现：变化的磁场能在附近的导体中感应出电流。这一现象被称为电磁感应，是现代发电与输电的基础。
+          </p>
+          <div class="math-block">
+            $$\mathcal{E} = -\frac{d\Phi_B}{dt}$$
+          </div>
+          <p>
+            感应电动势（EMF）与磁通量的变化率成正比。负号表示楞次定律：感应电流产生的磁场，总是反抗引起它的那个变化。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="induction-freq">磁场变化频率 <span id="induction-freq-value">1.0 Hz</span></label>
+              <input type="range" id="induction-freq" min="0.2" max="3.0" step="0.1" value="1.0">
+            </div>
+            <p class="sim-hint">磁铁上下穿过线圈，左下角电压表的指针随磁通量的变化率摆动；频率越高，指针摆得越急。</p>
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>水车</h3>
+            <p>
+              想象用水流推动水车：水推得越急（磁场变化越快），轮子转得越快（感应电流越大）。如果你试图让轮子停住，它会反过来顶你——这正是楞次定律的体现。
+            </p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-induction" role="img" aria-label="电磁感应模拟：磁铁在线圈中上下运动，产生感应电动势"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Griffiths, D. J.</strong>（2017）. <em>Introduction to Electrodynamics</em>（第 4 版）. Cambridge University Press.</li>
+        <li><strong>Purcell, E. M., &amp; Morin, D. J.</strong>（2013）. <em>Electricity and Magnetism</em>（第 3 版）. Cambridge University Press.</li>
+        <li><strong>Feynman, R. P., Leighton, R. B., &amp; Sands, M.</strong>（1964）. <em>The Feynman Lectures on Physics, Vol. II</em>. Addison-Wesley.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+        this.initSliders();
+      },
+
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+
+      initVisuals() {
+        this.addVisual(new LorentzVisual('canvas-lorentz'));
+        this.addVisual(new FieldLinesVisual('canvas-fieldlines'));
+        this.addVisual(new InductionVisual('canvas-induction'));
+      },
+
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      },
+
+      initSliders() {
+        // 洛伦兹力滑块
+        document.getElementById('lorentz-b').addEventListener('input', (e) => {
+          const value = parseFloat(e.target.value);
+          document.getElementById('lorentz-b-value').textContent = value.toFixed(1) + ' T';
+          const lorentz = this.visuals.find(v => v.canvas.id === 'canvas-lorentz');
+          if (lorentz) lorentz.setBField(value);
+        });
+
+        document.getElementById('lorentz-v').addEventListener('input', (e) => {
+          const value = parseFloat(e.target.value);
+          document.getElementById('lorentz-v-value').textContent = value.toFixed(1) + ' x';
+          const lorentz = this.visuals.find(v => v.canvas.id === 'canvas-lorentz');
+          if (lorentz) lorentz.setVelocity(value);
+        });
+
+        // 磁感线滑块
+        document.getElementById('field-strength').addEventListener('input', (e) => {
+          const value = parseFloat(e.target.value);
+          document.getElementById('field-strength-value').textContent = value.toFixed(1);
+          const fieldLines = this.visuals.find(v => v.canvas.id === 'canvas-fieldlines');
+          if (fieldLines) fieldLines.setStrength(value);
+        });
+
+        // 电磁感应滑块
+        document.getElementById('induction-freq').addEventListener('input', (e) => {
+          const value = parseFloat(e.target.value);
+          document.getElementById('induction-freq-value').textContent = value.toFixed(1) + ' Hz';
+          const induction = this.visuals.find(v => v.canvas.id === 'canvas-induction');
+          if (induction) induction.setFrequency(value);
+        });
+      }
+    };
+
+    class BaseVisual {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      }
+
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.bg = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.secondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+      }
+
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+
+      draw() { }
+    }
+
+    // ------------------------------------------------------------------
+    // 洛伦兹力可视化
+    // ------------------------------------------------------------------
+    class LorentzVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.angle = 0;
+        this.baseRadius = 80;
+        this.bField = 1.0;
+        this.velocity = 1.0;
+      }
+
+      setBField(value) {
+        this.bField = value;
+      }
+
+      setVelocity(value) {
+        this.velocity = value;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 速度 v、磁感应强度 B
+        const v = this.velocity;
+        const B = this.bField;
+
+        const fieldBoxSize = Math.min(this.canvas.width, this.canvas.height) * 0.8;
+        const maxRadius = fieldBoxSize * 0.35;
+        const cyclotron_r = Math.min((fieldBoxSize * 0.08) * (v / B), maxRadius);
+        const omega = B;
+
+        this.angle += 0.05 * omega;
+
+        const tilt_angle = Math.PI / 4;
+        const cos_tilt = Math.cos(tilt_angle);
+        const sin_tilt = Math.sin(tilt_angle);
+
+        this.ctx.strokeStyle = this.secondary;
+        this.ctx.lineWidth = 1.5 * this.scale;
+        this.ctx.globalAlpha = 0.3 + 0.2 * B;
+
+        const numLines = Math.floor(10 * B);
+        for (let i = 0; i < numLines; i++) {
+          const fx = this.cx - fieldBoxSize / 2 + (fieldBoxSize * i / (numLines - 1 || 1));
+          for (let j = 0; j < 5; j++) {
+            const fy_start = this.cy + fieldBoxSize / 2 - (fieldBoxSize * j / 4);
+            const fy_end = fy_start - 30 * this.scale;
+
+            this.ctx.beginPath();
+            this.ctx.moveTo(fx, fy_start);
+            this.ctx.lineTo(fx, fy_end);
+
+            this.ctx.lineTo(fx - 2 * this.scale, fy_end + 4 * this.scale);
+            this.ctx.moveTo(fx, fy_end);
+            this.ctx.lineTo(fx + 2 * this.scale, fy_end + 4 * this.scale);
+
+            this.ctx.stroke();
+          }
+        }
+        this.ctx.globalAlpha = 1;
+
+        const unproj_x = Math.cos(this.angle) * cyclotron_r;
+        const unproj_y = Math.sin(this.angle) * cyclotron_r;
+
+        const drift_z = (this.angle * 10) % fieldBoxSize - fieldBoxSize / 2;
+
+        const px = this.cx + unproj_x;
+        const py = this.cy + unproj_y * cos_tilt - drift_z * sin_tilt;
+
+        this.ctx.strokeStyle = this.accent;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.globalAlpha = 0.4;
+        this.ctx.beginPath();
+        for (let a = this.angle - Math.PI * 4; a < this.angle; a += 0.1) {
+          const hx = Math.cos(a) * cyclotron_r;
+          const hy = Math.sin(a) * cyclotron_r;
+          const hz = (a * 10) % fieldBoxSize - fieldBoxSize / 2;
+
+          const p2dx = this.cx + hx;
+          const p2dy = this.cy + hy * cos_tilt - hz * sin_tilt;
+
+          if (a === this.angle - Math.PI * 4) this.ctx.moveTo(p2dx, p2dy);
+          else this.ctx.lineTo(p2dx, p2dy);
+        }
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1;
+
+        this.ctx.fillStyle = this.color;
+        this.ctx.beginPath();
+        this.ctx.arc(px, py, 3 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        const velArrowLength = 15 * this.scale * v;
+        const vx_proj = -Math.sin(this.angle) * velArrowLength;
+        const vy_proj = Math.cos(this.angle) * velArrowLength * cos_tilt - (5 * this.scale * sin_tilt);
+
+        this.ctx.strokeStyle = '#3498db';
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(px, py);
+        this.ctx.lineTo(px + vx_proj, py + vy_proj);
+        this.ctx.stroke();
+
+        const forceArrowLength = Math.min(30 * this.scale, cyclotron_r * 0.5);
+        const fx_proj = -Math.cos(this.angle) * forceArrowLength;
+        const fy_proj = -Math.sin(this.angle) * forceArrowLength * cos_tilt;
+
+        this.ctx.strokeStyle = '#e74c3c';
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(px, py);
+        this.ctx.lineTo(px + fx_proj, py + fy_proj);
+        this.ctx.stroke();
+
+        this.ctx.font = `bold ${10 * this.scale}px Inter`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.fillText('v', px + vx_proj + 3 * this.scale, py + vy_proj + 3 * this.scale);
+        this.ctx.fillText('F', px + fx_proj + 3 * this.scale, py + fy_proj + 3 * this.scale);
+
+        const legendFontSize = Math.max(9 * this.scale, Math.min(13 * this.scale, this.canvas.width * 0.04));
+        this.ctx.font = `${legendFontSize}px JetBrains Mono`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText(`r = mv/qB = ${cyclotron_r.toFixed(0)}px`, 15 * this.scale, 20 * this.scale);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 磁感线可视化
+    // ------------------------------------------------------------------
+    class FieldLinesVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.offset = 0;
+        this.strength = 1.0;
+      }
+
+      setStrength(value) {
+        this.strength = value;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.offset += 0.05 * this.strength;
+
+        const mx = Math.cos(this.offset) * this.strength;
+        const my = Math.sin(this.offset) * this.strength;
+
+        const spacing = 25 * this.scale;
+        for (let x = spacing / 2; x < this.canvas.width; x += spacing) {
+          for (let y = spacing / 2; y < this.canvas.height; y += spacing) {
+            const dx = x - this.cx;
+            const dy = y - this.cy;
+            const r2 = dx * dx + dy * dy;
+
+            if (r2 < 400 * this.scale * this.scale) continue;
+
+            const r = Math.sqrt(r2);
+            const r5 = r2 * r2 * r;
+
+            const m_dot_r = mx * dx + my * dy;
+            const bx = (3 * m_dot_r * dx - r2 * mx) / r5;
+            const by = (3 * m_dot_r * dy - r2 * my) / r5;
+
+            const bMag = Math.sqrt(bx * bx + by * by);
+            if (bMag === 0) continue;
+            const nx = bx / bMag;
+            const ny = by / bMag;
+
+            const strength = Math.min(1, 1000000 * Math.pow(this.scale, 3) / (r2 * r)) * this.strength;
+            const len = spacing * 0.4;
+
+            this.ctx.globalAlpha = 0.2 + 0.8 * strength;
+            this.ctx.strokeStyle = this.accent;
+            this.ctx.lineWidth = 1 * this.scale;
+
+            this.ctx.beginPath();
+            this.ctx.moveTo(x - nx * len, y - ny * len);
+            this.ctx.lineTo(x + nx * len, y + ny * len);
+            this.ctx.stroke();
+
+            this.ctx.fillStyle = this.color;
+            this.ctx.beginPath();
+            this.ctx.arc(x + nx * len, y + ny * len, 1 * this.scale, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
+        }
+
+        this.ctx.globalAlpha = 1;
+
+        const magLen = (20 + 7 * this.strength) * this.scale;
+        this.ctx.lineWidth = 6 * this.scale;
+        this.ctx.lineCap = 'round';
+
+        this.ctx.strokeStyle = '#e74c3c';
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.cx, this.cy);
+        this.ctx.lineTo(this.cx + mx * magLen, this.cy + my * magLen);
+        this.ctx.stroke();
+
+        this.ctx.strokeStyle = '#3498db';
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.cx, this.cy);
+        this.ctx.lineTo(this.cx - mx * magLen, this.cy - my * magLen);
+        this.ctx.stroke();
+
+        this.ctx.lineCap = 'butt';
+
+        const labelSize = Math.max(9 * this.scale, Math.min(13 * this.scale, this.canvas.width * 0.04));
+        this.ctx.font = `bold ${labelSize}px Inter`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(`偶极子矢量场 B ∝ 3(m·r)r/r⁵ - m/r³`, this.cx, this.canvas.height - 15 * this.scale);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 电磁感应可视化
+    // ------------------------------------------------------------------
+    class InductionVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.time = 0;
+        this.frequency = 1.0;
+      }
+
+      setFrequency(value) {
+        this.frequency = value;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.time += 0.05 * this.frequency;
+
+        const coilRadius = Math.min(this.canvas.width * 0.22, this.canvas.height * 0.22);
+        const maxAmp = this.canvas.height * 0.25;
+        const magnetY = this.cy + Math.sin(this.time) * maxAmp;
+
+        const magWidth = Math.min(this.canvas.width * 0.12, 25 * this.scale);
+        const magHeight = magWidth * 2;
+
+        const flux = Math.exp(-Math.pow((magnetY - this.cy) / magHeight, 2)) * 100;
+        const vY = Math.cos(this.time) * maxAmp * (0.05 * this.frequency);
+        const dPhi_dt = flux * (-2 * (magnetY - this.cy) / (magHeight * magHeight)) * vY;
+
+        const inducedEMF = -dPhi_dt;
+
+        this.ctx.lineWidth = 3 * this.scale;
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 1;
+        this.ctx.beginPath();
+        this.ctx.ellipse(this.cx, this.cy, coilRadius, coilRadius * 0.3, 0, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        if (Math.abs(inducedEMF) > 0.5) {
+          this.ctx.strokeStyle = this.accent;
+          this.ctx.fillStyle = this.accent;
+          this.ctx.lineWidth = 1.5 * this.scale;
+
+          const flowAngle = (this.time * 5) % (Math.PI * 2);
+          const direction = Math.sign(inducedEMF);
+
+          for (let i = 0; i < 4; i++) {
+            const a = flowAngle + i * Math.PI / 2;
+            const px = this.cx + Math.cos(a) * coilRadius;
+            const py = this.cy + Math.sin(a) * coilRadius * 0.3;
+
+            this.ctx.beginPath();
+            this.ctx.arc(px, py, 2 * this.scale, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
+        }
+
+        this.ctx.fillStyle = '#3498db';
+        this.ctx.fillRect(this.cx - magWidth / 2, magnetY - magHeight / 2, magWidth, magHeight / 2);
+
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.font = `bold ${8 * this.scale}px Inter`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.fillText('S', this.cx, magnetY - magHeight / 4);
+
+        this.ctx.fillStyle = '#e74c3c';
+        this.ctx.fillRect(this.cx - magWidth / 2, magnetY, magWidth, magHeight / 2);
+
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.font = `bold ${8 * this.scale}px Inter`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.fillText('N', this.cx, magnetY + magHeight / 4);
+
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.strokeStyle = '#e74c3c';
+        this.ctx.globalAlpha = Math.min(1, flux / 50) * 0.5;
+        for (let i = -1; i <= 1; i += 2) {
+          this.ctx.beginPath();
+          this.ctx.moveTo(this.cx + i * magWidth / 3, magnetY + magHeight / 2);
+          this.ctx.lineTo(this.cx + i * coilRadius * 0.8, this.cy);
+          this.ctx.stroke();
+        }
+
+        this.ctx.globalAlpha = 1;
+
+        const meterWidth = 50 * this.scale;
+        const meterHeight = 30 * this.scale;
+        const meterX = 15 * this.scale;
+        const meterY = this.canvas.height - meterHeight - 15 * this.scale;
+
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.strokeRect(meterX, meterY, meterWidth, meterHeight);
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(meterX, meterY + meterHeight / 2);
+        this.ctx.lineTo(meterX + meterWidth, meterY + meterHeight / 2);
+        this.ctx.stroke();
+
+        this.ctx.strokeStyle = this.accent;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(meterX + meterWidth / 2, meterY + meterHeight);
+        this.ctx.lineTo(meterX + meterWidth / 2 + Math.max(-meterWidth/2 + 2, Math.min(meterWidth/2 - 2, inducedEMF * (meterWidth / 80))), meterY);
+        this.ctx.stroke();
+
+        const meterFontSize = Math.max(7 * this.scale, Math.min(10 * this.scale, this.canvas.width * 0.03));
+        this.ctx.fillStyle = this.color;
+        this.ctx.textAlign = 'left';
+        this.ctx.font = `${meterFontSize}px JetBrains Mono`;
+        this.ctx.fillText(`磁通 Φ：${flux.toFixed(1)}`, meterX, meterY - 12 * this.scale);
+        this.ctx.fillText(`电动势 ε：${inducedEMF.toFixed(1)}`, meterX, meterY - 3 * this.scale);
+
+        this.ctx.textAlign = 'center';
+        this.ctx.font = `bold ${meterFontSize + 1 * this.scale}px Inter`;
+        this.ctx.fillText(`ε = - dΦ/dt`, this.cx, meterY - 3 * this.scale);
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

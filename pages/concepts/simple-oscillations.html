@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>简谐运动 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="简谐运动互动笔记：胡克定律与回复力、运动微分方程、动能与势能的守恒，以及阻尼振动——三组实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">简谐运动</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>简谐运动</h1>
+      <p class="lead">对回复力、微分方程与能量守恒的一次严谨探索。</p>
+    </header>
+
+    <!-- 第 1 节：回复力 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 原理</p>
+          <h2>胡克定律与动力学</h2>
+          <p>
+            一切振动的核心都是一个<strong>回复力</strong>。对理想弹簧来说，这个力与偏离平衡位置（$x=0$）的位移成正比，但方向相反。
+          </p>
+          <div class="math-block">
+            $$F_{restoring} = -kx$$
+          </div>
+          <p>
+            把它与牛顿第二定律（$F=ma$）结合，就得到描述这一运动的微分方程：
+          </p>
+          <div class="math-block">
+            $$m\frac{d^2x}{dt^2} = -kx \quad \Rightarrow \quad \frac{d^2x}{dt^2} + \frac{k}{m}x = 0$$
+          </div>
+          <p>
+            这个二阶微分方程的解是一个正弦（余弦）函数：
+          </p>
+          <div class="math-block">
+            $$x(t) = A \cos(\omega t + \phi)$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>看不见的牵引绳</h3>
+            <p>
+              想象一只狗（质量）被一根弹力绳（弹簧）拴在木桩（平衡位置）上：狗跑得越远，绳子往回拉它的力就越大。
+            </p>
+          </div>
+
+          <p class="sim-hint" style="margin-top:18px">按住画布里的物块左右拖动，松手后观察它的振动；绿色箭头是速度 $v$，红色箭头是加速度 $a$（与回复力 $F$ 同向）。</p>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-hooke" role="img" aria-label="弹簧振子模拟：物块可拖动，松手后按简谐运动往复振动"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：能量 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 守恒</p>
+          <h2>能量的舞蹈</h2>
+          <p>
+            在理想系统里，能量从不消失，只是在动能（$K$）与势能（$U$）之间来回转换。
+          </p>
+          <div class="math-block">
+            $$K = \frac{1}{2}mv^2 \quad \quad U = \frac{1}{2}kx^2$$
+          </div>
+          <p>
+            机械能总量 $E$ 在整个周期中保持不变。
+          </p>
+          <div class="math-block">
+            $$E_{total} = \frac{1}{2}kA^2 = \text{constant}$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>操场的秋千</h3>
+            <p>
+              想想荡秋千的孩子：到弧线最高点时，他会有一瞬间停住（势能最大、动能为零）；到最低点时速度最快（动能最大、势能最小）。秋千的总能量始终不变。
+            </p>
+          </div>
+
+          <p class="sim-hint" style="margin-top:18px">右侧三根柱子分别是势能 $U$、动能 $K$ 与总能量 $E$：$U$ 与 $K$ 此消彼长，而 $E$ 的高度始终不变。</p>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-energy" role="img" aria-label="能量柱状图：势能、动能与总能量随弹簧振子振动而变化"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：阻尼 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-3">03 · 现实</p>
+          <h2>阻尼振动</h2>
+          <p>
+            真实系统会因为摩擦而损耗能量。我们用与速度成正比的<strong>阻尼力</strong>来建模：$F_d = -bv$。
+          </p>
+          <div class="math-block">
+            $$m\frac{d^2x}{dt^2} + b\frac{dx}{dt} + kx = 0$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>汽车减震器</h3>
+            <p>
+              没有减震器，汽车每压过一个坎就会一直上下弹跳（简谐运动）。减震器用黏性流体耗散这部分能量，迅速把振动压下去，乘坐才重新变得平稳。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-m">质量（m） <span id="val-m">2.0</span> kg</label>
+              <input type="range" id="input-m" min="0.5" max="5" step="0.1" value="2.0">
+            </div>
+            <div class="slider-group">
+              <label for="input-k">劲度系数（k） <span id="val-k">1.0</span> N/m</label>
+              <input type="range" id="input-k" min="0.5" max="3" step="0.1" value="1.0">
+            </div>
+            <div class="slider-group">
+              <label for="input-b">阻尼（b） <span id="val-b">0.1</span> Ns/m</label>
+              <input type="range" id="input-b" min="0.0" max="1.0" step="0.05" value="0.1">
+            </div>
+            <div class="row-end">
+              <button type="button" class="btn btn-ink btn-sm" id="btn-reset">重置系统</button>
+            </div>
+            <p class="sim-hint">左边是弹簧振子，右边是位移随时间变化的曲线；调大阻尼 $b$，曲线会很快贴回中线。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-damped" role="img" aria-label="阻尼振动模拟：左侧弹簧振子，右侧位移-时间曲线"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Young, H. D., &amp; Freedman, R. A.</strong>（2015）. <em>University Physics with Modern Physics</em>.</li>
+        <li><strong>Feynman, R. P.</strong> <em>The Feynman Lectures on Physics</em>, Vol. I, Chapter 21.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+
+      initVisuals() {
+        this.addVisual(new HookeVisual('canvas-hooke'));
+        this.addVisual(new EnergyVisual('canvas-energy'));
+        this.addVisual(new DampedVisual('canvas-damped'));
+      },
+
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseVisual {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.bg = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.secondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+    }
+
+    class HookeVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.k = 1.0;
+        this.m = 2.0;
+        this.A = 120; // 振幅
+        this.time = 0;
+        this.isDragging = false;
+        this.setupInteraction();
+      }
+
+      setupInteraction() {
+        const getEventPos = (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          return (clientX - rect.left) * (this.canvas.width / rect.width);
+        };
+
+        const startDrag = (e) => {
+          const px = getEventPos(e);
+          const massX = this.cx + this.A * Math.cos(Math.sqrt(this.k / this.m) * this.time) * this.scale;
+          if (Math.abs(px - massX) < 50 * this.scale) {
+            this.isDragging = true;
+          }
+        };
+
+        const moveDrag = (e) => {
+          if (this.isDragging) {
+            e.preventDefault();
+            const px = getEventPos(e);
+            let newA = (px - this.cx) / this.scale;
+
+            const massSize = 60 * this.scale;
+            const separation = Math.min(150, (this.cx / this.scale) * 0.65);
+            const minA = -separation + massSize / this.scale + 10;
+            const maxA = separation - 10;
+
+            if (newA < minA) newA = minA;
+            if (newA > maxA) newA = maxA;
+            this.A = newA;
+            this.time = 0;
+          }
+        };
+
+        const endDrag = () => {
+          this.isDragging = false;
+        };
+
+        this.canvas.addEventListener('mousedown', startDrag);
+        this.canvas.addEventListener('mousemove', moveDrag);
+        window.addEventListener('mouseup', endDrag);
+
+        this.canvas.addEventListener('touchstart', startDrag, { passive: false });
+        this.canvas.addEventListener('touchmove', moveDrag, { passive: false });
+        window.addEventListener('touchend', endDrag);
+      }
+
+      resize() {
+        super.resize();
+        const massSize = 60 * this.scale;
+        const separation = Math.min(150, (this.cx / this.scale) * 0.65);
+        const minA = -separation + massSize / this.scale + 10;
+        const maxA = separation - 10;
+        if (this.A < minA) this.A = minA;
+        if (this.A > maxA) this.A = maxA;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const omega = Math.sqrt(this.k / this.m);
+
+        if (!this.isDragging) {
+          this.time += 0.05;
+        }
+
+        const x = this.A * Math.cos(omega * this.time);
+        const v = -this.A * omega * Math.sin(omega * this.time);
+        const a = -this.A * omega * omega * Math.cos(omega * this.time);
+
+        const col = { text: this.color, bg: this.bg, accent: this.accent, secondary: this.secondary };
+
+        const separation = Math.min(150, (this.cx / this.scale) * 0.65);
+        const wallX = this.cx - separation * this.scale;
+
+        // 网格
+        this.ctx.strokeStyle = 'rgba(128,128,128,0.1)';
+        this.ctx.lineWidth = 1;
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.cx, 0); this.ctx.lineTo(this.cx, this.canvas.height);
+        this.ctx.stroke();
+
+        // 墙面
+        this.ctx.strokeStyle = col.text;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(wallX, this.cy - 60 * this.scale);
+        this.ctx.lineTo(wallX, this.cy + 60 * this.scale);
+        this.ctx.stroke();
+
+        // 墙面斜线
+        for (let i = -50; i <= 50; i += 10) {
+          this.ctx.beginPath();
+          this.ctx.moveTo(wallX, this.cy + i * this.scale);
+          this.ctx.lineTo(wallX - 10 * this.scale, this.cy + (i + 10) * this.scale);
+          this.ctx.stroke();
+        }
+
+        // 弹簧
+        const massSize = 60 * this.scale;
+        this.ctx.strokeStyle = col.text;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(wallX, this.cy);
+        const springEnd = this.cx + x * this.scale - massSize / 2;
+        const segments = 24;
+        const len = springEnd - wallX;
+        for (let i = 0; i <= segments; i++) {
+          const px = wallX + (len / segments) * i;
+          const py = this.cy + (i % 2 == 0 ? -20 : 20) * this.scale * (i == 0 || i == segments ? 0 : 1);
+          this.ctx.lineTo(px, py);
+        }
+        this.ctx.stroke();
+
+        // 物块
+        const massX = springEnd;
+        const massY = this.cy - massSize / 2;
+
+        if (this.isDragging) {
+          this.ctx.fillStyle = col.accent + '33';
+          this.ctx.beginPath();
+          this.ctx.arc(massX + massSize / 2, this.cy, 50 * this.scale, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+
+        this.ctx.fillStyle = col.bg;
+        this.ctx.strokeStyle = col.text;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.fillRect(massX, massY, massSize, massSize);
+        this.ctx.strokeRect(massX, massY, massSize, massSize);
+
+        // 速度矢量（绿）
+        if (!this.isDragging && Math.abs(v) > 0.1) {
+          this.drawVector(massX + massSize / 2, this.cy - massSize / 2 - 15 * this.scale, v * 3 * this.scale, '#10B981', 'v');
+        }
+
+        // 加速度 / 力矢量（红）
+        if (!this.isDragging && Math.abs(a) > 0.1) {
+          this.drawVector(massX + massSize / 2, this.cy + massSize / 2 + 15 * this.scale, a * 3 * this.scale, '#EF4444', 'a / F');
+        }
+      }
+
+      drawVector(startX, startY, length, color, label) {
+        this.ctx.strokeStyle = color;
+        this.ctx.fillStyle = color;
+        this.ctx.lineWidth = 2 * this.scale;
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(startX, startY);
+        this.ctx.lineTo(startX + length, startY);
+        this.ctx.stroke();
+
+        // 箭头
+        const arrowSize = 6 * this.scale;
+        const dir = length > 0 ? 1 : -1;
+        this.ctx.beginPath();
+        this.ctx.moveTo(startX + length, startY);
+        this.ctx.lineTo(startX + length - dir * arrowSize, startY - arrowSize);
+        this.ctx.lineTo(startX + length - dir * arrowSize, startY + arrowSize);
+        this.ctx.fill();
+
+        // 标注
+        this.ctx.font = `italic ${12 * this.scale}px "Inter", sans-serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(label, startX + length / 2, startY - 10 * this.scale);
+      }
+    }
+
+    class EnergyVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.time = 0;
+        this.m = 2.0;
+        this.k = 1.0;
+        this.A = 120; // 振幅
+      }
+
+      resize() {
+        super.resize();
+        // 让振幅随屏幕尺寸缩放
+        const isVertical = (this.canvas.width / this.scale) < 500;
+        const maxAvailable = isVertical ? this.cx : this.canvas.width * 0.35;
+        const limit = (maxAvailable / this.scale) * 0.65;
+        if (this.A > limit) this.A = limit;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.time += 0.02;
+
+        const omega = Math.sqrt(this.k / this.m);
+        const x = this.A * Math.cos(omega * this.time);
+        const v = -this.A * omega * Math.sin(omega * this.time);
+
+        // 能量换算成适合柱状图的高度
+        const energyScale = 0.01 * this.scale;
+        const U = 0.5 * this.k * x * x * energyScale;
+        const K = 0.5 * this.m * v * v * energyScale;
+        const E = U + K;
+
+        const col = { text: this.color, bg: this.bg, accent: this.accent, secondary: this.secondary };
+
+        const isVertical = (this.canvas.width / this.scale) < 500;
+
+        let systemCx, systemCy, chartCx, chartCy, separation;
+        const massSize = 40 * this.scale;
+
+        if (isVertical) {
+          // 竖向排布：上系统、下柱图
+          systemCx = this.cx;
+          systemCy = this.canvas.height * 0.28;
+          separation = Math.min(130, (this.cx / this.scale) * 0.65);
+          chartCx = this.cx;
+          chartCy = this.canvas.height * 0.82;
+        } else {
+          // 左右排布：左系统、右柱图
+          systemCx = this.canvas.width * 0.35;
+          systemCy = this.cy;
+          separation = Math.min(150, (systemCx / this.scale) * 0.7);
+          chartCx = this.canvas.width * 0.75;
+          chartCy = this.canvas.height * 0.7;
+        }
+
+        // --- 弹簧-质量系统 ---
+        // 平衡位置线
+        this.ctx.strokeStyle = 'rgba(128,128,128,0.1)';
+        this.ctx.lineWidth = 1;
+        this.ctx.beginPath();
+        this.ctx.moveTo(systemCx, systemCy - 50 * this.scale);
+        this.ctx.lineTo(systemCx, systemCy + 50 * this.scale);
+        this.ctx.stroke();
+
+        // 墙面
+        const wallX = systemCx - separation * this.scale;
+        this.ctx.strokeStyle = col.text;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(wallX, systemCy - 30 * this.scale);
+        this.ctx.lineTo(wallX, systemCy + 30 * this.scale);
+        this.ctx.stroke();
+
+        // 墙面斜线
+        for (let i = -20; i <= 20; i += 8) {
+          this.ctx.beginPath();
+          this.ctx.moveTo(wallX, systemCy + i * this.scale);
+          this.ctx.lineTo(wallX - 6 * this.scale, systemCy + (i + 6) * this.scale);
+          this.ctx.stroke();
+        }
+
+        // 弹簧圈
+        this.ctx.beginPath();
+        this.ctx.moveTo(wallX, systemCy);
+        const springEnd = systemCx + x * this.scale - massSize / 2;
+        const segments = 24;
+        const len = springEnd - wallX;
+        for (let i = 0; i <= segments; i++) {
+          const px = wallX + (len / segments) * i;
+          const py = systemCy + (i % 2 == 0 ? -15 : 15) * this.scale * (i == 0 || i == segments ? 0 : 1);
+          this.ctx.lineTo(px, py);
+        }
+        this.ctx.stroke();
+
+        // 物块
+        const massX = springEnd;
+        const massY = systemCy - massSize / 2;
+        this.ctx.fillStyle = col.bg;
+        this.ctx.fillRect(massX, massY, massSize, massSize);
+        this.ctx.strokeRect(massX, massY, massSize, massSize);
+
+        // --- 能量柱状图 ---
+        const barWidth = isVertical ? 30 * this.scale : 40 * this.scale;
+        const spacing = isVertical ? 30 * this.scale : 40 * this.scale;
+
+        this.drawBar(chartCx - barWidth - spacing, chartCy, barWidth, U, '#3B82F6', 'U 势能');
+        this.drawBar(chartCx, chartCy, barWidth, K, '#EF4444', 'K 动能');
+        this.drawBar(chartCx + barWidth + spacing, chartCy, barWidth, E, '#10B981', 'E 总能量');
+
+        // 柱图基线
+        this.ctx.strokeStyle = col.text;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(chartCx - barWidth * 1.5 - spacing, chartCy + 1);
+        this.ctx.lineTo(chartCx + barWidth * 2.5 + spacing, chartCy + 1);
+        this.ctx.stroke();
+      }
+
+      drawBar(x, y, width, height, color, label) {
+        // 柱体
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(x, y - height, width, height);
+
+        // 边框
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.strokeRect(x, y - height, width, height);
+
+        // 标注
+        this.ctx.fillStyle = this.color;
+        const fontSize = (this.canvas.width / this.scale < 450) ? 9 * this.scale : 11 * this.scale;
+        this.ctx.font = `500 ${fontSize}px "Inter", sans-serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(label, x + width / 2, y + 20 * this.scale);
+      }
+    }
+
+    class DampedVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.vals = { m: 2, k: 1, b: 0.1 };
+        this.inputs = {
+          m: document.getElementById('input-m'),
+          k: document.getElementById('input-k'),
+          b: document.getElementById('input-b')
+        };
+        Object.keys(this.inputs).forEach(k => {
+          this.inputs[k].addEventListener('input', e => {
+            this.vals[k] = parseFloat(e.target.value);
+            document.getElementById(`val-${k}`).textContent = e.target.value;
+            this.reset();
+          });
+        });
+        document.getElementById('btn-reset').addEventListener('click', () => this.reset());
+        this.reset();
+      }
+      reset() {
+        this.y = 100; this.v = 0; this.history = [];
+      }
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 物理计算
+        const fS = -this.vals.k * 0.1 * this.y;
+        const fD = -this.vals.b * 2.0 * this.v;
+        const acc = (fS + fD) / this.vals.m;
+        this.v += acc;
+        this.y += this.v;
+
+        // 画布布局
+        const leftMargin = Math.min(150 * this.scale, this.canvas.width * 0.3); // 左边距自适应
+        const graphWidth = this.canvas.width - leftMargin;
+        const sysScale = leftMargin / (150 * this.scale);
+
+        this.history.push(this.y);
+        if (this.history.length > graphWidth / this.scale) this.history.shift();
+
+        const midY = this.canvas.height / 2;
+        const col = { text: this.color, bg: this.bg, accent: this.accent, secondary: this.secondary };
+
+        // --- 左侧：弹簧振子本体 ---
+        const systemCx = leftMargin / 2;
+        const massY = midY - (this.y * this.scale * sysScale);
+
+        // 天花板
+        this.ctx.strokeStyle = col.text;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(systemCx - 40 * this.scale * sysScale, 20 * this.scale);
+        this.ctx.lineTo(systemCx + 40 * this.scale * sysScale, 20 * this.scale);
+        this.ctx.stroke();
+
+        // 弹簧
+        this.ctx.beginPath();
+        this.ctx.moveTo(systemCx, 20 * this.scale);
+        const segments = 24;
+        const len = massY - 20 * this.scale;
+        for (let i = 0; i <= segments; i++) {
+          const py = 20 * this.scale + (len / segments) * i;
+          const px = systemCx + (i % 2 == 0 ? -15 : 15) * this.scale * sysScale * (i == 0 || i == segments ? 0 : 1);
+          this.ctx.lineTo(px, py);
+        }
+        this.ctx.stroke();
+
+        // 物块
+        const massSize = 40 * this.scale * sysScale;
+        this.ctx.fillStyle = col.bg;
+        this.ctx.fillRect(systemCx - massSize / 2, massY, massSize, massSize);
+        this.ctx.strokeRect(systemCx - massSize / 2, massY, massSize, massSize);
+
+        // 物块与曲线之间的连线
+        this.ctx.strokeStyle = 'rgba(128,128,128,0.3)';
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.setLineDash([5, 5]);
+        this.ctx.beginPath();
+        this.ctx.moveTo(systemCx + massSize / 2, massY + massSize / 2);
+        this.ctx.lineTo(leftMargin, massY + massSize / 2);
+        this.ctx.stroke();
+        this.ctx.setLineDash([]);
+
+        // --- 右侧：振动曲线 ---
+
+        // 横轴
+        this.ctx.strokeStyle = 'rgba(128,128,128,0.2)';
+        this.ctx.lineWidth = 1;
+        this.ctx.beginPath();
+        this.ctx.moveTo(leftMargin, midY);
+        this.ctx.lineTo(this.canvas.width, midY);
+        this.ctx.stroke();
+
+        // 纵轴
+        this.ctx.beginPath();
+        this.ctx.moveTo(leftMargin, 0);
+        this.ctx.lineTo(leftMargin, this.canvas.height);
+        this.ctx.stroke();
+
+        // 轨迹
+        this.ctx.strokeStyle = this.accent;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.history.forEach((h, i) => {
+          const x = leftMargin + (i * this.scale);
+          const y = midY - (h * this.scale * sysScale);
+          if (i === 0) this.ctx.moveTo(x, y); else this.ctx.lineTo(x, y);
+        });
+        this.ctx.stroke();
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

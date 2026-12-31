@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>抛体运动 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="抛体运动互动笔记：运动的分解、抛物线轨迹、空气阻力与收尾速度、最大射程与互余角，三组可调参数的实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">抛体运动</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>抛体运动</h1>
+      <p class="lead">探索自由下落的物体如何划出一条抛物线，以及空气阻力怎样改变这条轨迹。</p>
+    </header>
+
+    <!-- 第 1 节：运动学 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 抛物线</p>
+          <h2>两个独立的分运动</h2>
+          <p>
+            抛体运动可以分解成两个彼此独立的分运动：水平方向是匀速直线运动，竖直方向是加速度恒为重力加速度 $g$ 的匀变速运动。
+          </p>
+          <div class="math-block">
+            $$x(t) = v_0 \cos(\theta) t$$
+            $$y(t) = v_0 \sin(\theta) t - \frac{1}{2}gt^2$$
+          </div>
+          <p>
+            把这两个方程联立、消去时间 $t$，就得到轨迹 $y(x)$——一条开口向下的抛物线：
+          </p>
+          <div class="math-block">
+            $$y(x) = (\tan \theta) x - \frac{g}{2 v_0^2 \cos^2 \theta} x^2$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>喷泉的水柱</h3>
+            <p>
+              观察饮水台喷出的一股水柱：每一滴水都可以看作一个独立的抛体。水柱看上去纷乱，但每一滴水划出的都是同样一条完美的抛物线弧——受同一套运动规律支配，于是汇成一条平滑、可预期的曲线。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-v">初速度（v₀） <span id="val-v">50</span> m/s</label>
+              <input type="range" id="input-v" min="10" max="100" step="1" value="50">
+            </div>
+            <div class="slider-group">
+              <label for="input-ang">抛射角（θ） <span id="val-ang">45</span>°</label>
+              <input type="range" id="input-ang" min="0" max="90" step="1" value="45">
+            </div>
+            <div class="slider-group">
+              <label for="input-g">重力加速度（g） <span id="val-g">9.8</span> m/s²</label>
+              <input type="range" id="input-g" min="1.6" max="25" step="0.1" value="9.8">
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-primary" id="btn-fire">发射抛体</button>
+              <button type="button" class="btn btn-ghost" id="btn-clear">清空</button>
+            </div>
+            <p class="sim-hint">也可以直接拖动画布左下角的箭头，同时改变初速度和抛射角。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-projectile" role="img" aria-label="抛体运动模拟：可调初速度、抛射角与重力加速度，虚线为预测轨迹"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：空气阻力 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 阻力</p>
+          <h2>空气的反击</h2>
+          <p>
+            在真实世界里，物体穿过流体（例如空气）时会受到与运动方向相反的阻力 $F_d$。当速度较高时，这个力通常与速度的平方成正比：
+          </p>
+          <div class="math-block">
+            $$F_d = \frac{1}{2} \rho v^2 C_d A$$
+          </div>
+          <p>
+            阻力的大小和方向都在不断变化，所以必须借助数值积分来求解。
+          </p>
+          <div class="etu-card">
+            <span class="etu-tag">效应</span>
+            <h3>收尾速度</h3>
+            <p>
+              物体下落得越快，阻力就越大。最终阻力与重力相等（$F_d = mg$），此时物体不再加速，而是以恒定速度下落。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-drag">阻力系数 <span id="val-drag">0.00</span></label>
+              <input type="range" id="input-drag" min="0" max="0.1" step="0.001" value="0">
+            </div>
+            <p class="sim-hint">把阻力系数调到 0 以上即开启空气阻力。留意轨迹如何变得不再对称——虚线是不计阻力的理想轨迹。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-drag" role="img" aria-label="空气阻力模拟：调节阻力系数后比较有阻力与无阻力两条轨迹"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：最大射程 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-3">03 · 最佳角度</p>
+          <h2>最大射程与互余角</h2>
+          <p>
+            在真空中，抛体以恰好 <strong>45°</strong> 发射时水平射程最远。
+          </p>
+          <div class="math-block">
+            $$R = \frac{v_0^2 \sin(2\theta)}{g}$$
+          </div>
+          <p>
+            由于式中有 $\sin(2\theta)$ 这一项，任意两个加起来等于 90° 的角（互余角，例如 30° 和 60°）水平射程完全相同，只是滞空时间和最大高度差别很大。
+          </p>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-range-v">初速度（v₀） <span id="val-range-v">60</span> m/s</label>
+              <input type="range" id="input-range-v" min="20" max="100" step="1" value="60">
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-secondary" id="btn-fire-range">多角度齐射</button>
+            </div>
+            <p class="sim-hint">一次发射 15°、30°、45°、60°、75° 五条轨迹；互补角的两条轨迹颜色相同，落点也相同。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-range" role="img" aria-label="互余角演示：五个不同抛射角的轨迹落在同一射程上的对比"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Halliday, D., Resnick, R., &amp; Walker, J.</strong>（2013）. <em>Fundamentals of Physics</em>（《物理学基础》）第 10 版. Wiley.</li>
+        <li><strong>Serway, R. A., &amp; Jewett, J. W.</strong>（2018）. <em>Physics for Scientists and Engineers with Modern Physics</em>. Cengage Learning.</li>
+      </ul>
+      <p class="ref-note">书名为原页面所列参考书目，保留英文原名以便检索。</p>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+
+      initVisuals() {
+        this.addVisual(new ProjectileSim('canvas-projectile', false));
+        this.addVisual(new ProjectileSim('canvas-drag', true));
+        this.addVisual(new RangeSim('canvas-range'));
+      },
+
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseVisual {
+      constructor() {
+        this.isVisible = false;
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.accentSecondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+      }
+      getResponsiveFontSize() {
+        let size = 13 * this.scale;
+        if (this.canvas.width < 750 * this.scale) size = 11 * this.scale;
+        if (this.canvas.width < 600 * this.scale) size = 9.5 * this.scale;
+        if (this.canvas.width < 450 * this.scale) size = 8.5 * this.scale;
+        return size;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+    }
+
+    class ProjectileSim extends BaseVisual {
+      constructor(id, isDragDemo) {
+        super();
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isDragDemo = isDragDemo;
+        this.updateColors();
+
+        this.launchOrigin = { x: 40, y: 0 }; // y 在 resize() 里赋值
+        this.isDragging = false;
+
+        this.inputs = {
+          v: document.getElementById('input-v'),
+          ang: document.getElementById('input-ang'),
+          g: document.getElementById('input-g'),
+          drag: document.getElementById('input-drag')
+        };
+
+        if (!isDragDemo) {
+          ['v', 'ang', 'g'].forEach(k => {
+            this.inputs[k].addEventListener('input', (e) => {
+              document.getElementById(`val-${k}`).textContent = e.target.value;
+            });
+          });
+          document.getElementById('btn-fire').addEventListener('click', () => window.dispatchEvent(new CustomEvent('fire-projectile')));
+          document.getElementById('btn-clear').addEventListener('click', () => window.dispatchEvent(new CustomEvent('clear-projectile')));
+          this.setupInteraction();
+        } else {
+          this.inputs.drag.addEventListener('input', (e) => {
+            document.getElementById('val-drag').textContent = e.target.value;
+            this.projectiles = []; // 清掉当前轨迹
+            this.fire(); // 立即重新发射
+          });
+        }
+
+        window.addEventListener('fire-projectile', () => this.fire());
+        window.addEventListener('clear-projectile', () => this.projectiles = []);
+        window.addEventListener('resize', () => this.resize());
+
+        this.projectiles = [];
+        this.resize();
+        this.loop();
+      }
+
+      setupInteraction() {
+        const getEventPos = (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          return {
+            x: (clientX - rect.left) * (this.canvas.width / rect.width) / this.scale,
+            y: (clientY - rect.top) * (this.canvas.height / rect.height) / this.scale
+          };
+        };
+
+        const startDrag = (e) => {
+          const pos = getEventPos(e);
+          // 只有点在左下角箭头附近才开始拖拽
+          if (pos.x < 150 && pos.y > this.canvas.height / this.scale - 150) {
+            this.isDragging = true;
+          }
+        };
+
+        const moveDrag = (e) => {
+          if (this.isDragging) {
+            e.preventDefault();
+            const pos = getEventPos(e);
+
+            // 计算角度
+            let dx = pos.x - this.launchOrigin.x;
+            let dy = this.launchOrigin.y - pos.y; // 画布 Y 轴向下，这里翻转
+
+            if (dx < 0.1) dx = 0.1; // 不允许向后发射
+            if (dy < 0) dy = 0; // 不允许向地下发射
+
+            let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+            // 按矢量长度计算速度
+            let length = Math.sqrt(dx * dx + dy * dy);
+            let v = length * 0.5; // 交互用的缩放系数
+
+            if (v < 10) v = 10;
+            if (v > 100) v = 100;
+
+            this.inputs.v.value = Math.round(v);
+            this.inputs.ang.value = Math.round(angle);
+            document.getElementById('val-v').textContent = this.inputs.v.value;
+            document.getElementById('val-ang').textContent = this.inputs.ang.value;
+          }
+        };
+
+        const endDrag = () => {
+          this.isDragging = false;
+        };
+
+        this.canvas.addEventListener('mousedown', startDrag);
+        this.canvas.addEventListener('mousemove', moveDrag);
+        window.addEventListener('mouseup', endDrag);
+
+        this.canvas.addEventListener('touchstart', startDrag, { passive: false });
+        this.canvas.addEventListener('touchmove', moveDrag, { passive: false });
+        window.addEventListener('touchend', endDrag);
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+        this.launchOrigin.y = this.canvas.height / this.scale - 20; // 离地面 20px
+      }
+
+      fire() {
+        const v0 = parseFloat(this.inputs.v.value);
+        const angDeg = parseFloat(this.inputs.ang.value);
+        const angRad = angDeg * Math.PI / 180;
+
+        const p = {
+          x: 0,
+          y: 0,
+          vx: v0 * Math.cos(angRad),
+          vy: -v0 * Math.sin(angRad), // 取负号：物理坐标里 Y 轴向上
+          trace: [],
+          idealTrace: [], // 阻力演示里用来对照的理想轨迹
+          idealX: 0,
+          idealY: 0,
+          idealVx: v0 * Math.cos(angRad),
+          idealVy: -v0 * Math.sin(angRad),
+          active: true,
+          g: parseFloat(this.inputs.g.value),
+          drag: this.isDragDemo ? parseFloat(this.inputs.drag.value) : 0
+        };
+        p.trace.push({ x: p.x, y: p.y });
+        if (this.isDragDemo) p.idealTrace.push({ x: p.idealX, y: p.idealY });
+        this.projectiles.push(p);
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const dt = 0.05;
+
+        const v0 = parseFloat(this.inputs.v.value);
+        const angRad = parseFloat(this.inputs.ang.value) * Math.PI / 180;
+        const g = parseFloat(this.inputs.g.value);
+
+        // 按理论最大高度与射程动态计算缩放比例
+        const maxRange = (v0 * v0) / g;
+        const maxHeight = (v0 * v0) / (2 * g);
+
+        const availableWidth = (this.canvas.width / this.scale) - this.launchOrigin.x - 40;
+        const availableHeight = this.launchOrigin.y - 40;
+
+        const scaleX = availableWidth / maxRange;
+        const scaleY = availableHeight / maxHeight;
+
+        let viewScale = Math.min(scaleX, scaleY);
+        if (!isFinite(viewScale) || viewScale <= 0) viewScale = 3.0;
+
+        // --- 顶部状态栏 ---
+        const fontSize = this.getResponsiveFontSize();
+        this.ctx.font = `700 ${fontSize}px 'JetBrains Mono', monospace`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.textAlign = 'center';
+
+        const activeP = this.projectiles.find(p => p.active);
+        let xVal = 0;
+        let yVal = 0;
+        if (activeP) {
+          xVal = activeP.x;
+          yVal = -activeP.y;
+        } else if (this.projectiles.length > 0) {
+          const lastP = this.projectiles[this.projectiles.length - 1];
+          xVal = lastP.x;
+          yVal = -lastP.y;
+        }
+
+        if (!this.isDragDemo) {
+          this.ctx.fillText(
+            `v0=${v0.toFixed(0)} m/s | θ=${parseFloat(this.inputs.ang.value).toFixed(0)}° | g=${g.toFixed(1)} | x=${xVal.toFixed(1)} m | y=${yVal.toFixed(1)} m`,
+            this.cx,
+            30 * this.scale
+          );
+        } else {
+          const dragVal = parseFloat(this.inputs.drag.value);
+          this.ctx.fillText(
+            `v0=50 m/s | θ=45° | 阻力=${dragVal.toFixed(3)} | x=${xVal.toFixed(1)} m | y=${yVal.toFixed(1)} m`,
+            this.cx,
+            30 * this.scale
+          );
+        }
+
+        // --- 场景 ---
+
+        // 地面
+        this.ctx.fillStyle = 'rgba(128,128,128,0.1)';
+        const groundY = this.launchOrigin.y * this.scale;
+        this.ctx.fillRect(0, groundY, this.canvas.width, this.canvas.height - groundY);
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 1;
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, groundY);
+        this.ctx.lineTo(this.canvas.width, groundY);
+        this.ctx.stroke();
+
+        // 发射座
+        if (!this.isDragDemo) {
+          this.ctx.fillStyle = this.color;
+          this.ctx.beginPath();
+          this.ctx.arc(this.launchOrigin.x * this.scale, this.launchOrigin.y * this.scale, 8 * this.scale, Math.PI, 0);
+          this.ctx.fill();
+        }
+
+        // --- 交互预览（仅运动学页） ---
+        if (!this.isDragDemo) {
+          // 预览轨迹（用同样的数值积分，保证和真实模拟一致）
+          this.ctx.strokeStyle = this.accent;
+          this.ctx.globalAlpha = 0.4;
+          this.ctx.lineWidth = 2 * this.scale;
+          this.ctx.setLineDash([8, 8]);
+          this.ctx.beginPath();
+
+          let simX = 0;
+          let simY = 0;
+          let simVx = v0 * Math.cos(angRad);
+          let simVy = -v0 * Math.sin(angRad);
+
+          this.ctx.moveTo((this.launchOrigin.x + simX * viewScale) * this.scale, (this.launchOrigin.y + simY * viewScale) * this.scale);
+
+          // 与正式循环完全相同的积分，直到落地
+          for (let i = 0; i < 1000; i++) {
+            simVy += g * dt;
+            simX += simVx * dt;
+            simY += simVy * dt;
+
+            this.ctx.lineTo((this.launchOrigin.x + simX * viewScale) * this.scale, (this.launchOrigin.y + simY * viewScale) * this.scale);
+            if (simY > 0) break;
+          }
+
+          this.ctx.stroke();
+          this.ctx.setLineDash([]);
+          this.ctx.globalAlpha = 1;
+
+          // 发射矢量箭头
+          const arrowLen = v0 * 2 * viewScale * this.scale; // 视觉长度缩放
+          const arrowDx = Math.cos(angRad) * arrowLen;
+          const arrowDy = -Math.sin(angRad) * arrowLen;
+          const arrowEndX = this.launchOrigin.x * this.scale + arrowDx;
+          const arrowEndY = this.launchOrigin.y * this.scale + arrowDy;
+
+          this.ctx.strokeStyle = this.isDragging ? this.accent : this.color;
+          this.ctx.fillStyle = this.isDragging ? this.accent : this.color;
+          this.ctx.lineWidth = 3 * this.scale;
+
+          this.ctx.beginPath();
+          this.ctx.moveTo(this.launchOrigin.x * this.scale, this.launchOrigin.y * this.scale);
+          this.ctx.lineTo(arrowEndX, arrowEndY);
+          this.ctx.stroke();
+
+          // 箭头
+          const headLen = 10 * this.scale;
+          const headAng = Math.atan2(arrowDy, arrowDx);
+          this.ctx.beginPath();
+          this.ctx.moveTo(arrowEndX, arrowEndY);
+          this.ctx.lineTo(arrowEndX - headLen * Math.cos(headAng - Math.PI / 6), arrowEndY - headLen * Math.sin(headAng - Math.PI / 6));
+          this.ctx.lineTo(arrowEndX - headLen * Math.cos(headAng + Math.PI / 6), arrowEndY - headLen * Math.sin(headAng + Math.PI / 6));
+          this.ctx.fill();
+
+          if (this.isDragging) {
+            this.ctx.fillStyle = this.accent + '33';
+            this.ctx.beginPath();
+            this.ctx.arc(arrowEndX, arrowEndY, 30 * this.scale, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
+        }
+
+        // --- 实时推演抛体 ---
+        this.projectiles.forEach(p => {
+          if (!p.active) {
+            if (this.isDragDemo && p.drag > 0) this.drawTrace(p.idealTrace, this.accent + '55', 2 * this.scale, [5, 5], viewScale);
+            this.drawTrace(p.trace, this.accent, 2 * this.scale, [], viewScale);
+            return;
+          }
+
+          // 物理积分（含阻力）
+          let ax = 0;
+          let ay = p.g;
+
+          const vMag = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+          if (p.drag > 0) {
+            const fMag = p.drag * vMag * vMag;
+            ax += -(p.vx / vMag) * fMag;
+            ay += -(p.vy / vMag) * fMag;
+          }
+
+          p.vx += ax * dt;
+          p.vy += ay * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          // 理想轨迹（无阻力）用于对照
+          if (this.isDragDemo && p.drag > 0) {
+            p.idealVy += p.g * dt;
+            p.idealX += p.idealVx * dt;
+            p.idealY += p.idealVy * dt;
+          }
+
+          if (p.y >= 0) {
+            p.y = 0;
+            p.active = false;
+          }
+          if (this.launchOrigin.x + p.x * viewScale > this.canvas.width / this.scale) p.active = false;
+
+          if (this.projectiles.length < 50 || p.trace.length % 5 === 0) {
+            p.trace.push({ x: p.x, y: p.y });
+            if (this.isDragDemo && p.drag > 0) p.idealTrace.push({ x: p.idealX, y: p.idealY });
+          }
+
+          if (this.isDragDemo && p.drag > 0) {
+            this.drawTrace(p.idealTrace, this.accent + '55', 2 * this.scale, [5, 5], viewScale);
+          }
+          this.drawTrace(p.trace, this.accent, 2 * this.scale, [], viewScale);
+
+          // 速度矢量（阻力演示页）
+          if (this.isDragDemo && p.active) {
+            const vLen = vMag * 1.5 * viewScale * this.scale;
+            const vDirX = (p.vx / vMag) * vLen;
+            const vDirY = (p.vy / vMag) * vLen;
+            const bX = (this.launchOrigin.x + p.x * viewScale) * this.scale;
+            const bY = (this.launchOrigin.y + p.y * viewScale) * this.scale;
+
+            this.ctx.strokeStyle = '#10B981'; // 绿色表示速度
+            this.ctx.fillStyle = '#10B981';
+            this.ctx.lineWidth = 2 * this.scale;
+            this.ctx.beginPath();
+            this.ctx.moveTo(bX, bY);
+            this.ctx.lineTo(bX + vDirX, bY + vDirY);
+            this.ctx.stroke();
+
+            // 箭头
+            const headLen = 6 * this.scale;
+            const headAng = Math.atan2(vDirY, vDirX);
+            const arrowEndX = bX + vDirX;
+            const arrowEndY = bY + vDirY;
+            this.ctx.beginPath();
+            this.ctx.moveTo(arrowEndX, arrowEndY);
+            this.ctx.lineTo(arrowEndX - headLen * Math.cos(headAng - Math.PI / 6), arrowEndY - headLen * Math.sin(headAng - Math.PI / 6));
+            this.ctx.lineTo(arrowEndX - headLen * Math.cos(headAng + Math.PI / 6), arrowEndY - headLen * Math.sin(headAng + Math.PI / 6));
+            this.ctx.fill();
+          }
+
+          // 画出抛体
+          const bX = (this.launchOrigin.x + p.x * viewScale) * this.scale;
+          const bY = (this.launchOrigin.y + p.y * viewScale) * this.scale;
+          this.ctx.fillStyle = "#CC2936";
+          this.ctx.beginPath();
+          this.ctx.arc(bX, bY, 6 * this.scale, 0, Math.PI * 2);
+          this.ctx.fill();
+        });
+      }
+
+      drawTrace(tracePoints, color, width, dashArray, viewScale) {
+        this.ctx.strokeStyle = color;
+        this.ctx.lineWidth = width;
+        this.ctx.setLineDash(dashArray);
+        this.ctx.beginPath();
+        if (tracePoints.length > 0) {
+          this.ctx.moveTo((this.launchOrigin.x + tracePoints[0].x * viewScale) * this.scale, (this.launchOrigin.y + tracePoints[0].y * viewScale) * this.scale);
+          for (let i = 1; i < tracePoints.length; i++) {
+            this.ctx.lineTo((this.launchOrigin.x + tracePoints[i].x * viewScale) * this.scale, (this.launchOrigin.y + tracePoints[i].y * viewScale) * this.scale);
+          }
+        }
+        this.ctx.stroke();
+        this.ctx.setLineDash([]);
+      }
+    }
+
+    class RangeSim extends BaseVisual {
+      constructor(id) {
+        super();
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.updateColors();
+
+        this.launchOrigin = { x: 40, y: 0 };
+        this.projectiles = [];
+
+        this.inputV = document.getElementById('input-range-v');
+        this.inputV.addEventListener('input', (e) => {
+          document.getElementById('val-range-v').textContent = e.target.value;
+        });
+
+        document.getElementById('btn-fire-range').addEventListener('click', () => this.fireBurst());
+        window.addEventListener('resize', () => this.resize());
+
+        this.resize();
+        this.loop();
+      }
+
+      updateColors() {
+        super.updateColors();
+        this.secondary = getComputedStyle(document.body).getPropertyValue('--secondary').trim();
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+        this.launchOrigin.y = this.canvas.height / this.scale - 20;
+      }
+
+      fireBurst() {
+        this.projectiles = [];
+        const v0 = parseFloat(this.inputV.value);
+
+        const angles = [15, 30, 45, 60, 75];
+        // 互补的一对用同一种颜色
+        const colors = ['#3B82F6', '#10B981', this.secondary, '#10B981', '#3B82F6'];
+
+        angles.forEach((deg, i) => {
+          const rad = deg * Math.PI / 180;
+          const p = {
+            x: 0,
+            y: 0,
+            vx: v0 * Math.cos(rad),
+            vy: -v0 * Math.sin(rad),
+            trace: [],
+            active: true,
+            color: colors[i],
+            angle: deg
+          };
+          p.trace.push({ x: p.x, y: p.y });
+          this.projectiles.push(p);
+        });
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const dt = 0.05;
+
+        const v0 = parseFloat(this.inputV.value);
+        const maxRange = (v0 * v0) / 9.8; // 45° 时的射程
+        const maxHeight = (v0 * v0) / (2 * 9.8);
+
+        const availableWidth = (this.canvas.width / this.scale) - this.launchOrigin.x - 40;
+        const availableHeight = this.launchOrigin.y - 40;
+
+        const scaleX = availableWidth / maxRange;
+        const scaleY = availableHeight / maxHeight;
+
+        let viewScale = Math.min(scaleX, scaleY);
+        if (!isFinite(viewScale) || viewScale <= 0) viewScale = 3.0;
+
+        // --- 顶部状态栏 ---
+        const fontSize = this.getResponsiveFontSize();
+        this.ctx.font = `700 ${fontSize}px 'JetBrains Mono', monospace`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.textAlign = 'center';
+
+        this.ctx.fillText(
+          `v0=${v0.toFixed(0)} m/s | g=9.8 | 互余角演示`,
+          this.cx,
+          30 * this.scale
+        );
+
+        // 地面
+        this.ctx.fillStyle = 'rgba(128,128,128,0.1)';
+        const groundY = this.launchOrigin.y * this.scale;
+        this.ctx.fillRect(0, groundY, this.canvas.width, this.canvas.height - groundY);
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 1;
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, groundY);
+        this.ctx.lineTo(this.canvas.width, groundY);
+        this.ctx.stroke();
+
+        // 发射座
+        this.ctx.fillStyle = this.color;
+        this.ctx.beginPath();
+        this.ctx.arc(this.launchOrigin.x * this.scale, this.launchOrigin.y * this.scale, 8 * this.scale, Math.PI, 0);
+        this.ctx.fill();
+
+        this.projectiles.forEach(p => {
+          if (!p.active) {
+            this.drawTrace(p.trace, p.color, 2 * this.scale, [], viewScale);
+            // 落点处标注角度
+            const lastPt = p.trace[p.trace.length - 1];
+            const lastCX = (this.launchOrigin.x + lastPt.x * viewScale) * this.scale;
+            const lastCY = (this.launchOrigin.y + lastPt.y * viewScale) * this.scale;
+            this.ctx.fillStyle = p.color;
+            this.ctx.font = `bold ${fontSize}px "Inter", sans-serif`;
+            this.ctx.fillText(`${p.angle}°`, lastCX - 10, lastCY + 15 * this.scale);
+            return;
+          }
+
+          p.vy += 9.8 * dt; // 重力
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          if (p.y >= 0) {
+            p.y = 0;
+            p.active = false;
+          }
+          if (this.launchOrigin.x + p.x * viewScale > this.canvas.width / this.scale) p.active = false;
+
+          if (this.projectiles.length < 50 || p.trace.length % 5 === 0) {
+            p.trace.push({ x: p.x, y: p.y });
+          }
+          if (!p.active) p.trace.push({ x: p.x, y: p.y });
+
+          this.drawTrace(p.trace, p.color, 2 * this.scale, [], viewScale);
+
+          // 画出抛体
+          const bX = (this.launchOrigin.x + p.x * viewScale) * this.scale;
+          const bY = (this.launchOrigin.y + p.y * viewScale) * this.scale;
+          this.ctx.fillStyle = p.color;
+          this.ctx.beginPath();
+          this.ctx.arc(bX, bY, 5 * this.scale, 0, Math.PI * 2);
+          this.ctx.fill();
+        });
+      }
+
+      drawTrace(tracePoints, color, width, dashArray, viewScale) {
+        this.ctx.strokeStyle = color;
+        this.ctx.lineWidth = width;
+        this.ctx.setLineDash(dashArray);
+        this.ctx.beginPath();
+        if (tracePoints.length > 0) {
+          this.ctx.moveTo((this.launchOrigin.x + tracePoints[0].x * viewScale) * this.scale, (this.launchOrigin.y + tracePoints[0].y * viewScale) * this.scale);
+          for (let i = 1; i < tracePoints.length; i++) {
+            this.ctx.lineTo((this.launchOrigin.x + tracePoints[i].x * viewScale) * this.scale, (this.launchOrigin.y + tracePoints[i].y * viewScale) * this.scale);
+          }
+        }
+        this.ctx.stroke();
+        this.ctx.setLineDash([]);
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

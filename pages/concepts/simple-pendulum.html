@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>单摆 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="单摆互动笔记：周期公式、能量在动能与势能之间的转换、小角近似与阻尼振动，三组可调参数的实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">单摆</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>单摆</h1>
+      <p class="lead">周期运动、简谐振动与能量守恒的一个经久不衰的示范。</p>
+    </header>
+
+    <!-- 第 1 节：基本运动 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 周期运动</p>
+          <h2>简谐振动</h2>
+          <p>
+            单摆由一根质量可忽略的细线和悬挂其下的质点组成。把它从平衡位置拉开后释放，它会做<strong>周期运动</strong>：一来一回地摆动，周期保持不变。
+          </p>
+          <div class="math-block">
+            $$T = 2\pi\sqrt{\frac{L}{g}}$$
+          </div>
+          <p>
+            其中 $T$ 是周期，$L$ 是摆长，$g$ 是重力加速度。注意：周期与摆球质量无关；在小角度下，也与振幅无关。
+          </p>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>落地摆钟</h3>
+            <p>
+              几百年来钟表一直在用摆。摆动周期的高度一致性使它成为极好的计时基准——只要改变摆长，就能校准走时快慢。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-length">摆长（L） <span id="val-length">1.5</span> m</label>
+              <input type="range" id="input-length" min="0.5" max="3.0" step="0.1" value="1.5">
+            </div>
+            <div class="slider-group">
+              <label for="input-angle">初始角度（θ₀） <span id="val-angle">30</span>°</label>
+              <input type="range" id="input-angle" min="10" max="80" step="5" value="30">
+            </div>
+            <p class="sim-hint">红色圆弧标出允许的摆幅范围：摆长越长，摆得越慢；同一摆长下改变初始角度，快慢几乎不变（小角度近似）。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-motion" role="img" aria-label="单摆模拟：摆长与初始角度可调，摆球沿圆弧往复摆动"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：能量守恒 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 能量转换</p>
+          <h2>能量守恒</h2>
+          <p>
+            摆动过程中，能量在<strong>动能</strong>与<strong>势能</strong>之间不断转换。摆到最高点时，能量全是重力势能；到最低点时，能量全是动能。
+          </p>
+          <div class="math-block">
+            $$E_{total} = KE + PE = \frac{1}{2}mv^2 + mgh = \text{constant}$$
+          </div>
+          <p>
+            对理想单摆（没有摩擦、没有空气阻力），机械能总量保持不变。这种来回互换体现了物理学最基本的原理之一：能量守恒。
+          </p>
+
+          <div class="etu-card">
+            <span class="etu-tag">深入一点</span>
+            <h3>小角近似</h3>
+            <p>
+              当角度小于约 15° 时，可以近似认为 $\sin\theta \approx \theta$（用弧度）。有了这个简化，就能把单摆当作简谐振子来处理，其回复力为 $F = -mg\sin\theta \approx -mg\theta$。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-gravity">重力加速度（g） <span id="val-gravity">9.8</span> m/s²</label>
+              <input type="range" id="input-gravity" min="1.0" max="20.0" step="0.5" value="9.8">
+            </div>
+            <p class="sim-hint">右侧柱条实时显示势能（PE）与动能（KE）的占比：到最高点时全是势能，到最低点时全是动能。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-energy" role="img" aria-label="单摆能量模拟：势能与动能的柱状对比随摆动交替变化"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：阻尼 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-3">03 · 真实世界效应</p>
+          <h2>阻尼与阻力</h2>
+          <p>
+            现实中，没有单摆能永远摆下去。<strong>空气阻力</strong>和支点处的<strong>摩擦</strong>会逐渐减小振幅，这种能量损失就叫<strong>阻尼</strong>。
+          </p>
+          <div class="math-block">
+            $$F_{damping} = -b\dot{\theta}$$
+          </div>
+          <p>
+            其中 $b$ 是阻尼系数，$\dot{\theta}$ 是角速度。阻尼力与运动方向相反，最终使单摆停下来。
+          </p>
+
+          <div class="etu-card">
+            <span class="etu-tag">工程应用</span>
+            <h3>减震器</h3>
+            <p>
+              汽车悬挂系统用阻尼振子平顺地吸收颠簸。有了阻尼，车辆压过坑洼后才不会不停地上下弹跳。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-damping">阻尼系数 <span id="val-damping">0.05</span></label>
+              <input type="range" id="input-damping" min="0.0" max="0.2" step="0.01" value="0.05">
+            </div>
+            <p class="sim-hint">调大阻尼系数，摆动幅度会迅速衰减；底部百分比表示当前振幅相对初始振幅的比例。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-damping" role="img" aria-label="阻尼摆动模拟：振幅随阻尼系数增大而衰减"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Halliday, D., Resnick, R., &amp; Walker, J.</strong>（2013）. <em>Fundamentals of Physics</em>（《物理学基础》）第 10 版.</li>
+        <li><strong>French, A. P.</strong>（1971）. <em>Vibrations and Waves</em>. MIT Introductory Physics Series.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+
+      initVisuals() {
+        this.addVisual(new MotionVisual('canvas-motion'));
+        this.addVisual(new EnergyVisual('canvas-energy'));
+        this.addVisual(new DampingVisual('canvas-damping'));
+      },
+
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseVisual {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.bg = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.secondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * 2;
+        this.canvas.height = rect.height * 2;
+        this.scale = 2;
+        this.cx = this.canvas.width / 2;
+        this.cy = this.canvas.height / 2;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+    }
+
+    class MotionVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.time = 0;
+        this.length = 1.5;
+        this.angle = 30;
+
+        // 绑定控件
+        const lengthInput = document.getElementById('input-length');
+        const angleInput = document.getElementById('input-angle');
+
+        lengthInput.addEventListener('input', (e) => {
+          this.length = parseFloat(e.target.value);
+          document.getElementById('val-length').textContent = e.target.value;
+        });
+
+        angleInput.addEventListener('input', (e) => {
+          this.angle = parseFloat(e.target.value);
+          document.getElementById('val-angle').textContent = e.target.value;
+        });
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.time += 0.03;
+
+        const maxAngle = this.angle * Math.PI / 180;
+        const currentAngle = maxAngle * Math.sin(this.time);
+
+        // 动态计算摆长，保证摆球不会甩出左、右、下边界
+        const maxAllowedWidth = (this.canvas.width / this.scale) * 0.45;
+        const maxAllowedHeight = (this.canvas.height / this.scale) - 80;
+        const baseLen = Math.min(this.cy * 0.6 / this.scale, maxAllowedHeight) * (this.length / 1.5);
+        const maxLenForWidth = maxAllowedWidth / Math.sin(Math.max(maxAngle, 0.1));
+        const len = Math.min(baseLen, maxLenForWidth) * this.scale;
+
+        const endX = this.cx + Math.sin(currentAngle) * len;
+        const endY = 50 * this.scale + Math.cos(currentAngle) * len;
+
+        // 摆线
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.cx, 50 * this.scale);
+        this.ctx.lineTo(endX, endY);
+        this.ctx.stroke();
+
+        // 悬点
+        this.ctx.fillStyle = this.color;
+        this.ctx.beginPath();
+        this.ctx.arc(this.cx, 50 * this.scale, 5 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 摆球
+        this.ctx.fillStyle = this.accent;
+        this.ctx.beginPath();
+        this.ctx.arc(endX, endY, 12 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 画出最大摆角对应的圆弧
+        this.ctx.strokeStyle = this.secondary;
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.arc(this.cx, 50 * this.scale, len, Math.PI / 2 - maxAngle, Math.PI / 2 + maxAngle);
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1;
+      }
+    }
+
+    class EnergyVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.time = 0;
+        this.gravity = 9.8;
+
+        // 绑定控件
+        const gravityInput = document.getElementById('input-gravity');
+        gravityInput.addEventListener('input', (e) => {
+          this.gravity = parseFloat(e.target.value);
+          document.getElementById('val-gravity').textContent = e.target.value;
+        });
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const speedFactor = Math.sqrt(this.gravity / 9.8);
+        this.time += 0.03 * speedFactor;
+
+        const maxAngle = 0.6;
+        const currentAngle = maxAngle * Math.sin(this.time);
+
+        // 动态计算摆长，保证摆球摆得开，又不会和右侧柱图撞在一起
+        const maxHSpace = (this.canvas.width / this.scale < 500) ? (this.canvas.width / this.scale) * 0.32 : (this.canvas.width / this.scale) * 0.22;
+        const maxAllowedHeight = (this.canvas.height / this.scale) - 80;
+        const len = Math.min(this.cy * 0.6 / this.scale, maxAllowedHeight, maxHSpace / Math.sin(maxAngle)) * this.scale;
+
+        const endX = this.cx + Math.sin(currentAngle) * len;
+        const endY = 50 * this.scale + Math.cos(currentAngle) * len;
+
+        // 摆线
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.cx, 50 * this.scale);
+        this.ctx.lineTo(endX, endY);
+        this.ctx.stroke();
+
+        // 摆球
+        this.ctx.fillStyle = this.accent;
+        this.ctx.beginPath();
+        this.ctx.arc(endX, endY, 12 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 能量可视化——柱状图
+        const barX = this.canvas.width / this.scale > 500 ?
+                     this.cx + len + 30 * this.scale :
+                     this.canvas.width - 50 * this.scale;
+        const barMaxHeight = len;
+        const h = len * (1 - Math.cos(currentAngle));  // 相对最低点的高度
+        const pe = h / (len - len * Math.cos(maxAngle));  // 归一化势能
+        const ke = 1 - pe;  // 归一化动能
+
+        // 势能柱
+        this.ctx.fillStyle = this.secondary;
+        this.ctx.globalAlpha = 0.7;
+        this.ctx.fillRect(barX, endY - pe * barMaxHeight, 30 * this.scale, pe * barMaxHeight);
+
+        // 动能柱
+        this.ctx.fillStyle = this.accent;
+        this.ctx.fillRect(barX, endY, 30 * this.scale, -ke * barMaxHeight);
+        this.ctx.globalAlpha = 1;
+
+        // 标注
+        this.ctx.fillStyle = this.color;
+        this.ctx.font = `${10 * this.scale}px Inter`;
+        this.ctx.fillText('势能', barX, endY - pe * barMaxHeight - 5 * this.scale);
+        this.ctx.fillText('动能', barX, endY - ke * barMaxHeight + 15 * this.scale);
+      }
+    }
+
+    class DampingVisual extends BaseVisual {
+      constructor(id) {
+        super(id);
+        this.time = 0;
+        this.damping = 0.05;
+
+        // 绑定控件
+        const dampingInput = document.getElementById('input-damping');
+        dampingInput.addEventListener('input', (e) => {
+          this.damping = parseFloat(e.target.value);
+          document.getElementById('val-damping').textContent = e.target.value;
+          this.time = 0;  // 重新开始衰减过程
+        });
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.time += 0.03;
+
+        const maxAngle = 0.7;
+        const decay = Math.exp(-this.damping * this.time);
+        const currentAngle = maxAngle * decay * Math.sin(this.time);
+
+        const maxAllowedWidth = (this.canvas.width / this.scale) * 0.45;
+        const maxAllowedHeight = (this.canvas.height / this.scale) - 80;
+        const len = Math.min(this.cy * 0.6 / this.scale, maxAllowedHeight, maxAllowedWidth / Math.sin(maxAngle)) * this.scale;
+
+        const endX = this.cx + Math.sin(currentAngle) * len;
+        const endY = 50 * this.scale + Math.cos(currentAngle) * len;
+
+        // 画出表示衰减的包络弧
+        this.ctx.strokeStyle = this.secondary;
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.lineWidth = 1 * this.scale;
+        this.ctx.beginPath();
+        const envAngle = maxAngle * decay;
+        this.ctx.arc(this.cx, 50 * this.scale, len, Math.PI / 2 - envAngle, Math.PI / 2 + envAngle);
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1;
+
+        // 摆线
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.cx, 50 * this.scale);
+        this.ctx.lineTo(endX, endY);
+        this.ctx.stroke();
+
+        // 摆球
+        this.ctx.fillStyle = this.accent;
+        this.ctx.globalAlpha = Math.max(0.3, decay);
+        this.ctx.beginPath();
+        this.ctx.arc(endX, endY, 12 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.globalAlpha = 1;
+
+        // 振幅指示：居中显示，且不越出下边界
+        this.ctx.fillStyle = this.color;
+        this.ctx.font = `${10 * this.scale}px Inter`;
+        this.ctx.textAlign = 'center';
+        const textY = Math.min(50 * this.scale + len + 30 * this.scale, this.canvas.height - 15 * this.scale);
+        this.ctx.fillText(`振幅：${(decay * 100).toFixed(0)}%`, this.cx, textY);
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

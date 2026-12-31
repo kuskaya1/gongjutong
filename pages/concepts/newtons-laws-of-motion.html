@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>牛顿运动定律 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="牛顿运动定律互动笔记：惯性定律、F = ma、作用与反作用，三组可动手操作的实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">牛顿运动定律</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>牛顿运动定律</h1>
+      <p class="lead">三条基本定律，界定了物体的运动状态与作用在它上面的力之间的关系。</p>
+    </header>
+
+    <!-- 第 1 节：第一定律 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 惯性定律</p>
+          <h2>静止或运动的物体</h2>
+          <p>
+            牛顿第一定律指出：除非受到合外力作用，物体将保持静止，或者沿直线以恒定速度一直运动下去。
+          </p>
+          <div class="math-block">
+            $$\sum \vec{F} = 0 \iff \frac{d\vec{v}}{dt} = 0$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">生活类比</span>
+            <h3>急刹车</h3>
+            <p>
+              汽车突然刹车时，人会向前倾。原因是你的身体仍在试图保持原来的向前速度——并没有一个水平合力立刻直接作用在你身上。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-primary btn-block" id="btn-push1">推物块一下</button>
+            <div class="slider-group">
+              <label for="input-friction">摩擦系数 <span id="val-friction">0.02</span></label>
+              <input type="range" id="input-friction" min="0" max="0.1" step="0.01" value="0.02">
+            </div>
+            <p class="sim-hint">摩擦系数调到 0，物块就会一直匀速滑下去；调大则很快停下——这正是「没有合力就没有速度变化」。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-law1" role="img" aria-label="牛顿第一定律模拟：物块被推一下后在粗糙面上减速滑行"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：第二定律 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · F = ma</p>
+          <h2>力与加速度</h2>
+          <p>
+            牛顿第二定律描述物体受到外力时速度如何变化：物体的加速度与所受合力成正比，与它的质量成反比。
+          </p>
+          <div class="math-block">
+            $$\vec{F} = m\vec{a}$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">关系</span>
+            <h3>质量即抵抗</h3>
+            <p>
+              质量越大的物体，要获得同样的加速度，就需要越大的力。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-primary btn-block" id="btn-push2"
+              onmousedown="startContinuousPush()" onmouseup="stopContinuousPush()"
+              onmouseleave="stopContinuousPush()" ontouchstart="startContinuousPush()"
+              ontouchend="stopContinuousPush()">按住以持续施力</button>
+            <div class="slider-group">
+              <label for="input-force">施加的力 <span id="val-force">10</span> N</label>
+              <input type="range" id="input-force" min="2" max="30" step="1" value="10">
+            </div>
+            <div class="slider-group">
+              <label for="input-mass">物体质量 <span id="val-mass">5</span> kg</label>
+              <input type="range" id="input-mass" min="1" max="20" step="1" value="5">
+            </div>
+            <p class="sim-hint">按住按钮持续施力，松开后对比 $a = F/m$：同样的力，质量越大加速度越小。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-law2" role="img" aria-label="牛顿第二定律模拟：按住按钮施力，物块按 F=ma 加速"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：第三定律 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">03 · 作用与反作用</p>
+          <h2>大小相等，方向相反</h2>
+          <p>
+            每一个作用力，都有一个大小相等、方向相反的反作用力。两个物体相互作用时，彼此施加的力大小相等、方向相反。
+          </p>
+          <div class="math-block">
+            $$\vec{F}_{AB} = -\vec{F}_{BA}$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">常见误解</span>
+            <h3>力相等，运动不一定相等</h3>
+            <p>
+              虽然两个力严格相等，但只要两个物体的质量不同，它们的<em>加速度</em>就可能相差悬殊——这是第二定律 $(a = F/m)$ 的要求。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="row">
+              <button type="button" class="btn btn-primary" id="btn-explode3">触发膨胀</button>
+              <button type="button" class="btn btn-ghost" id="btn-reset3">重置</button>
+            </div>
+            <div class="slider-group">
+              <label for="input-m1">物块 A 的质量 <span id="val-m1">10</span> kg</label>
+              <input type="range" id="input-m1" min="1" max="25" step="1" value="10">
+            </div>
+            <div class="slider-group">
+              <label for="input-m2">物块 B 的质量 <span id="val-m2">10</span> kg</label>
+              <input type="range" id="input-m2" min="1" max="25" step="1" value="10">
+            </div>
+            <p class="sim-hint">两侧受到的力始终相同（图中两个 F 等长），但质量不同时被推开的速度明显不同。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-law3" role="img" aria-label="牛顿第三定律模拟：两个物块受相等的力向相反方向分开"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Newton, I.</strong>（1687）. <em>Philosophiæ Naturalis Principia Mathematica</em>（《自然哲学的数学原理》）. London.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+      initVisuals() {
+        this.addVisual(new FirstLawSim('canvas-law1'));
+        this.addVisual(new SecondLawSim('canvas-law2'));
+        this.addVisual(new ThirdLawSim('canvas-law3'));
+      },
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseSim {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.scale = 2; // 高分屏
+        this.updateColors();
+        window.addEventListener('resize', () => this.resize());
+        setTimeout(() => { this.resize(); this.loop(); }, 50);
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width * this.scale;
+        this.canvas.height = rect.height * this.scale;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+      drawBlock(x, y, w, h, color) {
+        this.ctx.fillStyle = color;
+        this.ctx.beginPath();
+        this.ctx.roundRect(x * this.scale, y * this.scale, w * this.scale, h * this.scale, 4);
+        this.ctx.fill();
+      }
+      drawArrow(fromX, fromY, toX, toY, color) {
+        const headlen = 6 * this.scale;
+        const dx = toX - fromX;
+        const dy = toY - fromY;
+        const angle = Math.atan2(dy, dx);
+        this.ctx.strokeStyle = color;
+        this.ctx.fillStyle = color;
+        this.ctx.lineWidth = 1.5 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(fromX * this.scale, fromY * this.scale);
+        this.ctx.lineTo(toX * this.scale, toY * this.scale);
+        this.ctx.stroke();
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(toX * this.scale, toY * this.scale);
+        this.ctx.lineTo(toX * this.scale - headlen * Math.cos(angle - Math.PI / 6), toY * this.scale - headlen * Math.sin(angle - Math.PI / 6));
+        this.ctx.lineTo(toX * this.scale - headlen * Math.cos(angle + Math.PI / 6), toY * this.scale - headlen * Math.sin(angle + Math.PI / 6));
+        this.ctx.fill();
+      }
+    }
+
+    // ==========================
+    // 第一定律
+    // ==========================
+    class FirstLawSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.x = 20;
+        this.vx = 0;
+        this.friction = 0.02;
+
+        const pushBtn = document.getElementById('btn-push1');
+        const fricInput = document.getElementById('input-friction');
+        const valFric = document.getElementById('val-friction');
+
+        fricInput.addEventListener('input', (e) => {
+          this.friction = parseFloat(e.target.value);
+          valFric.textContent = this.friction.toFixed(2);
+        });
+        pushBtn.addEventListener('click', () => {
+          this.vx = 4; // 瞬时冲量
+        });
+      }
+      draw() {
+        const w = this.canvas.width / this.scale;
+        const h = this.canvas.height / this.scale;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 更新物理状态
+        if (this.vx > 0) {
+          this.vx -= this.friction;
+          if (this.vx < 0) this.vx = 0;
+        }
+
+        this.x += this.vx;
+
+        // 跑出画面后从左侧回来
+        if (this.x > w + 20) this.x = -40;
+
+        // 地面
+        const y = h / 2 + 20;
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 0.5;
+        this.ctx.beginPath(); this.ctx.moveTo(0, y * this.scale); this.ctx.lineTo(w * this.scale, y * this.scale); this.ctx.stroke();
+        this.ctx.globalAlpha = 1;
+
+        this.drawBlock(this.x, y - 40, 40, 40, this.accent);
+
+        // 速度矢量
+        if (this.vx > 0) {
+          this.drawArrow(this.x + 20, y - 20, this.x + 20 + (this.vx * 20), y - 20, "#e74c3c");
+        }
+
+        // 当前状态文字
+        const fontSize = Math.max(10 * this.scale, Math.min(14 * this.scale, this.canvas.width * 0.05));
+        this.ctx.font = `${fontSize}px 'JetBrains Mono', monospace`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.globalAlpha = 0.5;
+        this.ctx.textAlign = 'left';
+        if (this.vx === 0) this.ctx.fillText("静止", 15 * this.scale, 30 * this.scale);
+        else if (this.friction === 0) this.ctx.fillText("匀速直线运动", 15 * this.scale, 30 * this.scale);
+        else this.ctx.fillText("减速中", 15 * this.scale, 30 * this.scale);
+        this.ctx.globalAlpha = 1;
+      }
+    }
+
+    // ==========================
+    // 第二定律
+    // ==========================
+    let isPushing2 = false;
+    function startContinuousPush() { isPushing2 = true; }
+    function stopContinuousPush() { isPushing2 = false; }
+
+    class SecondLawSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.x = 20;
+        this.vx = 0;
+        this.force = 10;
+        this.mass = 5;
+
+        const forceInput = document.getElementById('input-force');
+        const massInput = document.getElementById('input-mass');
+
+        forceInput.addEventListener('input', (e) => {
+          this.force = parseFloat(e.target.value);
+          document.getElementById('val-force').textContent = this.force;
+        });
+        massInput.addEventListener('input', (e) => {
+          this.mass = parseFloat(e.target.value);
+          document.getElementById('val-mass').textContent = this.mass;
+        });
+      }
+      draw() {
+        const w = this.canvas.width / this.scale;
+        const h = this.canvas.height / this.scale;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        let a = 0;
+        if (isPushing2) {
+          a = this.force / this.mass;
+        }
+
+        this.vx += a * 0.1; // dt
+        // 松手后再加一点阻力让物块停下
+        if (!isPushing2 && this.vx > 0) {
+          this.vx -= 0.5;
+          if (this.vx < 0) this.vx = 0;
+        }
+
+        this.x += this.vx * 0.5;
+        if (this.x > w + 20) {
+          this.x = 20;
+          this.vx = 0;
+        }
+
+        const y = h / 2 + 20;
+
+        // 地面
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 0.5;
+        this.ctx.beginPath(); this.ctx.moveTo(0, y * this.scale); this.ctx.lineTo(w * this.scale, y * this.scale); this.ctx.stroke();
+        this.ctx.globalAlpha = 1;
+
+        // 物块大小随质量变化
+        const size = 30 + (this.mass * 2);
+        this.drawBlock(this.x, y - size, size, size, this.accent);
+
+        // 力的矢量
+        const fontSize = Math.max(10 * this.scale, Math.min(14 * this.scale, this.canvas.width * 0.05));
+        this.ctx.font = `${fontSize}px 'JetBrains Mono', monospace`;
+        this.ctx.textAlign = 'left';
+        if (isPushing2) {
+          this.drawArrow(this.x - 40, y - size / 2, this.x, y - size / 2, "#3498db");
+          this.ctx.fillStyle = "#3498db";
+          this.ctx.fillText(`a = ${(a).toFixed(2)} m/s²`, 15 * this.scale, 30 * this.scale);
+        } else {
+          this.ctx.fillStyle = this.color;
+          this.ctx.globalAlpha = 0.5;
+          this.ctx.fillText("a = 0.00 m/s²", 15 * this.scale, 30 * this.scale);
+          this.ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // ==========================
+    // 第三定律
+    // ==========================
+    class ThirdLawSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.reset();
+        this.m1 = 10;
+        this.m2 = 10;
+        this.exploding = false;
+
+        document.getElementById('input-m1').addEventListener('input', e => { this.m1 = parseFloat(e.target.value); document.getElementById('val-m1').textContent = this.m1; });
+        document.getElementById('input-m2').addEventListener('input', e => { this.m2 = parseFloat(e.target.value); document.getElementById('val-m2').textContent = this.m2; });
+        document.getElementById('btn-explode3').addEventListener('click', () => { this.exploding = true; this.timer = 0; });
+        document.getElementById('btn-reset3').addEventListener('click', () => this.reset());
+      }
+      reset() {
+        this.exploding = false;
+        this.x1 = 0; // 相对中心的偏移
+        this.x2 = 0;
+        this.v1 = 0;
+        this.v2 = 0;
+        this.timer = 0;
+      }
+      draw() {
+        const w = this.canvas.width / this.scale;
+        const h = this.canvas.height / this.scale;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        if (this.exploding && this.timer < 10) {
+          // 施加冲量：随画布宽度缩放，保证两边滑出画面的时间一致
+          const forceMag = 3 * (this.canvas.width / this.scale) * 0.005;
+          this.v1 = -(forceMag / this.m1) * 10; // a = F/m
+          this.v2 = (forceMag / this.m2) * 10;
+          this.timer++;
+        }
+
+        if (this.exploding) {
+          this.x1 += this.v1;
+          this.x2 += this.v2;
+        } else {
+          this.x1 = 0;
+          this.x2 = 0;
+        }
+
+        const y = h / 2;
+        const cx = w / 2;
+
+        const s1 = 20 + this.m1 * 1.0;
+        const s2 = 20 + this.m2 * 1.0;
+
+        // 物块
+        this.drawBlock(cx + this.x1 - s1 - 5, y - s1 / 2, s1, s1, "#e74c3c");
+        this.drawBlock(cx + this.x2 + 5, y - s2 / 2, s2, s2, "#3498db");
+
+        // 膨胀瞬间画出两个等大的力
+        if (this.exploding && this.timer < 10) {
+          this.drawArrow(cx - s1, y - s1 / 2 - 10, cx - s1 - 45, y - s1 / 2 - 10, this.color);
+          this.drawArrow(cx + s2, y - s2 / 2 - 10, cx + s2 + 45, y - s2 / 2 - 10, this.color);
+
+          const labelSize = Math.max(9 * this.scale, 12 * this.scale);
+          this.ctx.font = `${labelSize}px 'JetBrains Mono', monospace`;
+          this.ctx.fillStyle = this.color;
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText("F", (cx - s1 - 25) * this.scale, (y - s1 / 2 - 18) * this.scale);
+          this.ctx.fillText("F", (cx + s2 + 25) * this.scale, (y - s2 / 2 - 18) * this.scale);
+        }
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

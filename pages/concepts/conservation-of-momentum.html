@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动量守恒 · 物理互动笔记 | 工具通</title>
+  <meta name="description" content="动量守恒互动笔记：弹性碰撞、爆炸与非弹性过程、角动量与转动惯量——三组可调参数的实时模拟。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E7%89%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/concepts.css">
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: 'assets/mathjax/es5' } },
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" defer src="assets/mathjax/es5/tex-chtml.js"></script>
+  <script defer src="assets/concepts.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="cn-nav">
+    <div class="cn-nav-inner">
+      <a class="cn-back" href="../../index.html#/s/physics">← 返回物理版块</a>
+      <span class="cn-nav-title">动量守恒</span>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page-head">
+      <span class="eyebrow">物理互动笔记</span>
+      <h1>动量守恒</h1>
+      <p class="lead">在没有外力作用的封闭系统中，无论内部各部分怎样相互作用或碰撞，总动量都严格保持不变。</p>
+    </header>
+
+    <!-- 第 1 节：弹性碰撞 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">01 · 线动量</p>
+          <h2>弹性碰撞</h2>
+          <p>
+            动量（$\vec{p}$）是物体质量与速度的乘积。在完全弹性碰撞中，物体彼此弹开而不损失任何动能：总动量和总动能都守恒。
+          </p>
+          <div class="math-block">
+            $$\vec{p} = m\vec{v} \quad \rightarrow \quad \sum \vec{p}_{initial} = \sum \vec{p}_{final}$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">现实系统</span>
+            <h3>牛顿摆</h3>
+            <p>
+              经典的桌面摆件：抬起并释放一端的一颗球，另一端会恰好有一颗球向外荡开。动量通过这一排刚性钢球几乎瞬间传递，把 $m$ 与 $v$ 都完整地保留了下来。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-primary btn-block" id="btn-col1">开始模拟</button>
+            <p class="group-title">小车 A（左侧）</p>
+            <div class="slider-group">
+              <label for="input-m1">质量 <span id="val-m1">1</span> kg</label>
+              <input type="range" id="input-m1" min="0.5" max="3" step="0.5" value="1">
+            </div>
+            <div class="slider-group">
+              <label for="input-v1">速度 <span id="val-v1">2</span> m/s</label>
+              <input type="range" id="input-v1" min="0" max="5" step="0.5" value="2">
+            </div>
+            <p class="group-title">小车 B（右侧）</p>
+            <div class="slider-group">
+              <label for="input-m2">质量 <span id="val-m2">1</span> kg</label>
+              <input type="range" id="input-m2" min="0.5" max="3" step="0.5" value="1">
+            </div>
+            <div class="slider-group">
+              <label for="input-v2">速度 <span id="val-v2">-1</span> m/s</label>
+              <input type="range" id="input-v2" min="-5" max="0" step="0.5" value="-1">
+            </div>
+            <p class="sim-hint">速度取负表示向左运动。开始后车的速度会按一维弹性碰撞公式交换，但「总动量」柱条的高度始终不变。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-elastic" role="img" aria-label="弹性碰撞模拟：两辆小车相撞后交换动量，总动量保持不变"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 节：爆炸与非弹性 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker tone-2">02 · 内力</p>
+          <h2>爆炸与非弹性过程</h2>
+          <p>
+            在封闭系统中，即使动能不守恒，动量也总是守恒的。在爆炸（或物体相互推开）中，原本静止（$p=0$）的一个物体会分裂成若干块，它们的动量必须严格相互抵消，总和仍然为零。
+          </p>
+          <div class="math-block">
+            $$\vec{p}_{initial} = 0 \quad \rightarrow \quad m_1\vec{v}_1 + m_2\vec{v}_2 = 0 \quad \text{thus} \quad \vec{v}_1 = -\frac{m_2}{m_1}\vec{v}_2$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">现实系统</span>
+            <h3>火炮的后坐</h3>
+            <p>
+              火炮向前发射炮弹时，沉重的炮身会向后退。由于初始动量为零，轻而极快的炮弹向前的动量，与沉重、较慢的炮身向后的动量大小完全相等、方向相反。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <button type="button" class="btn btn-primary btn-block" id="btn-col2">引爆！</button>
+            <p class="group-title">爆炸能量</p>
+            <div class="slider-group">
+              <label for="input-E">能量 <span id="val-E">20</span> J</label>
+              <input type="range" id="input-E" min="5" max="50" step="5" value="20">
+            </div>
+            <p class="group-title">碎块质量</p>
+            <div class="slider-group">
+              <label for="input-m1-e">左碎块（$m_1$） <span id="val-m1-e">1</span> kg</label>
+              <input type="range" id="input-m1-e" min="0.5" max="5" step="0.5" value="1">
+            </div>
+            <div class="slider-group">
+              <label for="input-m2-e">右碎块（$m_2$） <span id="val-m2-e">3</span> kg</label>
+              <input type="range" id="input-m2-e" min="0.5" max="5" step="0.5" value="3">
+            </div>
+            <p class="sim-hint">质量不同，两块飞开的速度就不同；但两者动量大小相等、方向相反，合起来始终为零。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-explosion" role="img" aria-label="爆炸模拟：一块物体炸成两半，动量大小相等方向相反"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 节：角动量 -->
+    <section class="cn-section">
+      <div class="split-layout">
+        <div class="content-col">
+          <p class="kicker">03 · 转动动力学</p>
+          <h2>角动量</h2>
+          <p>
+            角动量（$L$）是线动量在转动中的对应量。它取决于物体的转动惯量（$I$）和角速度（$\omega$）。和线动量一样，在没有外力矩的情况下，它保持不变。
+          </p>
+          <div class="math-block">
+            $$L = I\omega \quad \rightarrow \quad I = mr^2 \quad \rightarrow \quad L_{initial} = L_{final}$$
+          </div>
+
+          <div class="etu-card">
+            <span class="etu-tag">现实系统</span>
+            <h3>花样滑冰运动员</h3>
+            <p>
+              运动员张开双臂旋转时，转动惯量（$I$）很大。当她突然把手臂和腿收紧，半径大幅减小；由于 $L$ 必须保持不变，角速度（$\omega$）便骤增，人几乎转成一团飞速的残影。
+            </p>
+          </div>
+
+          <div class="sim-controls">
+            <div class="slider-group">
+              <label for="input-r">绳 / 杆的半径（$r$） <span id="val-r">100</span> px</label>
+              <input type="range" id="input-r" min="30" max="150" step="5" value="100">
+            </div>
+            <p class="sim-hint">把半径调小：画面左侧读出的 $I$ 变小，$L$ 不变，于是 $\omega$ 变大——两团配重转得越来越快。</p>
+          </div>
+        </div>
+        <div class="visual-col">
+          <canvas id="canvas-angular" role="img" aria-label="角动量模拟：半径减小时配重旋转加快，角动量保持不变"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cn-refs">
+      <h2>参考文献</h2>
+      <ul>
+        <li><strong>Newton, I.</strong>（1687）. <em>Philosophiæ Naturalis Principia Mathematica</em>（动量概念背后的运动定律）.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="cn-footer">
+    <p>来源：<a href="https://github.com/CasberryIndia/Physics-Notebook">Physics-Notebook</a>（MIT 许可）· 中文翻译与页面改造：工具通，仅供学习使用</p>
+  </footer>
+
+  <script>
+    const APP = {
+      visuals: [],
+      observer: null,
+      init() {
+        this.setupObserver();
+        this.initVisuals();
+      },
+      setupObserver() {
+        this.observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const visual = this.visuals.find(v => v.canvas === entry.target);
+            if (visual) visual.isVisible = entry.isIntersecting;
+          });
+        }, { threshold: 0.1 });
+      },
+      initVisuals() {
+        this.addVisual(new ElasticSim('canvas-elastic'));
+        this.addVisual(new InelasticSim('canvas-explosion'));
+        this.addVisual(new AngularSim('canvas-angular'));
+      },
+      addVisual(visual) {
+        this.visuals.push(visual);
+        this.observer.observe(visual.canvas);
+      }
+    };
+
+    class BaseSim {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.isVisible = false;
+        this.updateColors();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        setTimeout(() => { this.resize(); this.loop(); }, 50);
+      }
+      updateColors() {
+        this.color = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        this.accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        this.accentSecondary = getComputedStyle(document.body).getPropertyValue('--accent-secondary').trim();
+        this.bgColor = getComputedStyle(document.body).getPropertyValue('--bg-color').trim();
+      }
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
+        this.scale = window.devicePixelRatio || 2;
+        this.canvas.width = rect.width * this.scale;
+        this.canvas.height = rect.height * this.scale;
+        this.w = rect.width;
+        this.h = rect.height;
+      }
+      loop() {
+        if (this.isVisible) this.draw();
+        requestAnimationFrame(() => this.loop());
+      }
+      draw() { }
+      drawEnergyBar(x, y, label, labelColor, fillLevel, fillColor, maxH = 100) {
+        const w = 30 * this.scale;
+        const h = maxH * this.scale;
+        const filledH = (fillLevel * maxH) * this.scale;
+        const px = x * this.scale;
+        const py = y * this.scale;
+
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.strokeRect(px, py - h, w, h);
+        this.ctx.globalAlpha = 1.0;
+
+        this.ctx.fillStyle = fillColor || labelColor;
+        this.ctx.fillRect(px, py - filledH, w, filledH);
+
+        this.ctx.fillStyle = labelColor;
+        const fontSize = 14 * this.scale;
+        this.ctx.font = `500 ${fontSize}px sans-serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(label, px + w / 2, py + (20 * this.scale));
+      }
+    }
+
+    // ==========================
+    // 1. 弹性碰撞
+    // ==========================
+    class ElasticSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.running = false;
+
+        // 初始状态
+        this.initM1 = 1;
+        this.initV1 = 2; // m/s
+        this.initM2 = 1;
+        this.initV2 = -1; // m/s
+
+        // 初始化模拟状态
+        this.resetSim();
+
+        // 绑定控件
+        const bindSlider = (idSuffix, propName, textPrefix) => {
+          document.getElementById(`input-${idSuffix}`).addEventListener('input', e => {
+            this[propName] = parseFloat(e.target.value);
+            document.getElementById(`val-${idSuffix}`).textContent = this[propName];
+            if (!this.running) this.resetSim();
+          });
+        };
+
+        bindSlider('m1', 'initM1');
+        bindSlider('v1', 'initV1');
+        bindSlider('m2', 'initM2');
+        bindSlider('v2', 'initV2');
+
+        const btn = document.getElementById('btn-col1');
+        btn.addEventListener('click', () => {
+          if (this.running) {
+            this.running = false;
+            this.resetSim();
+            btn.textContent = "开始模拟";
+          } else {
+            this.running = true;
+            btn.textContent = "停止 / 重置";
+          }
+        });
+      }
+
+      resetSim() {
+        this.m1 = this.initM1;
+        this.v1 = this.initV1;
+        this.x1 = 20; // 画面上的起始位置
+
+        this.m2 = this.initM2;
+        this.v2 = this.initV2;
+        // 按相对距离摆放第二辆车，让它俩在中部相撞
+        this.x2 = this.w - 50;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // 模拟步进
+        const speedScale = 2.0; // 把 m/s 换算成像素
+        const r1 = 15 + (this.m1 * 5);
+        const r2 = 15 + (this.m2 * 5);
+        const rightLimit = this.w < 500 ? this.w - 80 : this.w - r2;
+
+        if (this.running) {
+          this.x1 += this.v1 * speedScale;
+          this.x2 += this.v2 * speedScale;
+
+          // 判定碰撞
+          if (Math.abs(this.x1 - this.x2) <= (r1 + r2) && (this.v1 > 0 || this.v2 < 0)) {
+            // 一维弹性碰撞公式
+            const v1f = (this.v1 * (this.m1 - this.m2) + (2 * this.m2 * this.v2)) / (this.m1 + this.m2);
+            const v2f = (this.v2 * (this.m2 - this.m1) + (2 * this.m1 * this.v1)) / (this.m1 + this.m2);
+            this.v1 = v1f;
+            this.v2 = v2f;
+
+            // 稍微推开一点，避免卡在重叠状态
+            this.x1 -= 1;
+            this.x2 += 1;
+          }
+
+          // 碰壁反弹（可选，用来兜住边界）
+          if (this.x1 < r1) { this.x1 = r1; this.v1 = Math.abs(this.v1); }
+          if (this.x2 > rightLimit) { this.x2 = rightLimit; this.v2 = -Math.abs(this.v2); }
+          if (this.x1 > rightLimit - r1 - r2) { this.x1 = rightLimit - r1 - r2; this.v1 = -Math.abs(this.v1); }
+          if (this.x2 < r2) { this.x2 = r2; this.v2 = Math.abs(this.v2); }
+        }
+
+        // 渲染
+        const py = (this.h / 2) * this.scale;
+
+        // 轨道
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, py + 30 * this.scale);
+        this.ctx.lineTo(this.w * this.scale, py + 30 * this.scale);
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.globalAlpha = 0.2;
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1.0;
+
+        // 画物体
+        const drawObj = (x, m, v, colorCode) => {
+          const r = (15 + (m * 5)) * this.scale;
+          const px = x * this.scale;
+
+          this.ctx.fillStyle = colorCode;
+          this.ctx.beginPath();
+          this.ctx.arc(px, py - r + 30 * this.scale, r, 0, Math.PI * 2);
+          this.ctx.fill();
+
+          // 动量矢量箭头（p = mv）
+          const p = m * v;
+          if (Math.abs(p) > 0.1) {
+            const arrowLen = p * 15 * this.scale;
+            this.ctx.beginPath();
+            this.ctx.moveTo(px, py - r * 2.5 + 30 * this.scale);
+            this.ctx.lineTo(px + arrowLen, py - r * 2.5 + 30 * this.scale);
+
+            // 箭头
+            const dir = p > 0 ? -1 : 1;
+            this.ctx.lineTo(px + arrowLen + (dir * 5 * this.scale), py - r * 2.5 + 25 * this.scale);
+            this.ctx.moveTo(px + arrowLen, py - r * 2.5 + 30 * this.scale);
+            this.ctx.lineTo(px + arrowLen + (dir * 5 * this.scale), py - r * 2.5 + 35 * this.scale);
+
+            this.ctx.strokeStyle = this.color;
+            this.ctx.lineWidth = 2 * this.scale;
+            this.ctx.stroke();
+
+            // 标注
+            this.ctx.fillStyle = this.color;
+            this.ctx.textAlign = 'center';
+            const textY = py - r * 2.5 + 15 * this.scale;
+            this.ctx.font = `500 ${12 * this.scale}px sans-serif`;
+            this.ctx.fillText(`p = ${Math.abs(p).toFixed(1)}`, px + (arrowLen / 2), textY);
+          }
+        };
+
+        drawObj(this.x1, this.m1, this.v1, this.accent);
+        drawObj(this.x2, this.m2, this.v2, this.accentSecondary);
+
+        // 总动量柱
+        const p1_initial = this.initM1 * this.initV1;
+        const p2_initial = this.initM2 * this.initV2;
+
+        const p1_current = this.m1 * this.v1;
+        const p2_current = this.m2 * this.v2;
+        const currentTotal = Math.abs(p1_current + p2_current);
+
+        const maxTheoretical = Math.max(Math.abs(p1_initial) + Math.abs(p2_initial), 1) * 1.5;
+
+        // 柱条位置自适应
+        const barX = this.w < 500 ? this.w - 50 : this.w - 120;
+        this.drawEnergyBar(barX, 100, "|P| 总", this.color, currentTotal / maxTheoretical, null, 60);
+
+        // 动量算式
+        this.ctx.textAlign = 'left';
+        const fontSize = this.getResponsiveFontSize();
+        this.ctx.font = `400 ${fontSize}px sans-serif`;
+        this.ctx.fillStyle = this.color;
+        const text = this.w < 500
+          ? `P总 = ${(p1_current + p2_current).toFixed(1)}`
+          : `总动量 = ${p1_current.toFixed(1)} + ${p2_current.toFixed(1)} = ${(p1_current + p2_current).toFixed(1)} kg·m/s`;
+        this.ctx.fillText(text, 15 * this.scale, 40 * this.scale);
+      }
+
+      getResponsiveFontSize() {
+        return this.w < 500 ? 10 * this.scale : 14 * this.scale;
+      }
+    }
+
+    // ==========================
+    // 2. 非弹性爆炸
+    // ==========================
+    class InelasticSim extends BaseSim {
+      constructor(id) {
+        super(id);
+        this.running = false;
+
+        this.energy = 20; // 爆炸力度的标度
+        this.m1 = 1;
+        this.m2 = 3;
+
+        this.resetSim();
+
+        document.getElementById('input-E').addEventListener('input', e => {
+          this.energy = parseFloat(e.target.value);
+          document.getElementById('val-E').textContent = this.energy;
+        });
+
+        document.getElementById('input-m1-e').addEventListener('input', e => {
+          this.m1 = parseFloat(e.target.value);
+          document.getElementById('val-m1-e').textContent = this.m1;
+        });
+
+        document.getElementById('input-m2-e').addEventListener('input', e => {
+          this.m2 = parseFloat(e.target.value);
+          document.getElementById('val-m2-e').textContent = this.m2;
+        });
+
+        const btn = document.getElementById('btn-col2');
+        btn.addEventListener('click', () => {
+          if (this.running) {
+            this.running = false;
+            this.resetSim();
+            btn.textContent = "引爆！";
+          } else {
+            const v2Magnitude = Math.sqrt((2 * this.energy) / (this.m2 * (1 + (this.m2 / this.m1))));
+
+            this.v2 = v2Magnitude;
+            this.v1 = -(this.m2 / this.m1) * this.v2;
+
+            this.running = true;
+            btn.textContent = "重置";
+          }
+        });
+      }
+
+      resetSim() {
+        this.x1 = this.w / 2;
+        this.x2 = this.w / 2;
+        this.v1 = 0;
+        this.v2 = 0;
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const r1 = (15 + (this.m1 * 5));
+        const r2 = (15 + (this.m2 * 5));
+
+        if (this.running) {
+          const speedScale = 2.0;
+          this.x1 += this.v1 * speedScale;
+          this.x2 += this.v2 * speedScale;
+
+          // 不让碎块飞出画面
+          if (this.x1 < r1) { this.x1 = r1; this.v1 = 0; }
+          if (this.x2 > this.w - r2) { this.x2 = this.w - r2; this.v2 = 0; }
+
+          // 摩擦
+          this.v1 *= 0.98;
+          this.v2 *= 0.98;
+        } else {
+          this.x1 = this.w / 2;
+          this.x2 = this.w / 2;
+        }
+
+        const py = (this.h / 2) * this.scale;
+
+        // 轨道
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, py + 30 * this.scale);
+        this.ctx.lineTo(this.w * this.scale, py + 30 * this.scale);
+        this.ctx.strokeStyle = this.color;
+        this.ctx.lineWidth = 2 * this.scale;
+        this.ctx.globalAlpha = 0.2;
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1.0;
+
+        const drawObj = (x, m, v, colorCode, offsetMultiplier) => {
+          const r = (15 + (m * 5)) * this.scale;
+          let px = (x + (!this.running ? offsetMultiplier * r / this.scale : 0)) * this.scale;
+
+          this.ctx.fillStyle = colorCode;
+          this.ctx.fillRect(px - r, py - (r * 1.5) + 30 * this.scale, r * 2, r * 1.5);
+
+          // 动量矢量箭头
+          const p = m * v;
+          if (Math.abs(p) > 0.1) {
+            const arrowLen = p * 10 * this.scale;
+            this.ctx.beginPath();
+            this.ctx.moveTo(px, py - r * 2.5 + 30 * this.scale);
+            this.ctx.lineTo(px + arrowLen, py - r * 2.5 + 30 * this.scale);
+
+            const dir = p > 0 ? -1 : 1;
+            this.ctx.lineTo(px + arrowLen + (dir * 5 * this.scale), py - r * 2.5 + 25 * this.scale);
+            this.ctx.moveTo(px + arrowLen, py - r * 2.5 + 30 * this.scale);
+            this.ctx.lineTo(px + arrowLen + (dir * 5 * this.scale), py - r * 2.5 + 35 * this.scale);
+
+            this.ctx.strokeStyle = this.color;
+            this.ctx.lineWidth = 2 * this.scale;
+            this.ctx.stroke();
+
+            this.ctx.fillStyle = this.color;
+            this.ctx.textAlign = 'center';
+            const textY = py - r * 2.5 + 15 * this.scale;
+            this.ctx.font = `500 ${12 * this.scale}px sans-serif`;
+            this.ctx.fillText(`p = ${Math.abs(p).toFixed(1)}`, px + (arrowLen / 2), textY);
+          }
+        };
+
+        if (this.x2 > this.x1 || !this.running) {
+          drawObj(this.x1, this.m1, this.v1, this.accent, -1);
+          drawObj(this.x2, this.m2, this.v2, this.accentSecondary, 1);
+        }
+
+        // 矢量
+        const p1 = this.m1 * this.v1;
+        const p2 = this.m2 * this.v2;
+        const sum = p1 + p2;
+
+        this.ctx.textAlign = 'left';
+        const fontSize = this.w < 500 ? 10 * this.scale : 14 * this.scale;
+        this.ctx.font = `400 ${fontSize}px sans-serif`;
+        this.ctx.fillStyle = this.color;
+
+        const text = this.w < 500
+          ? `P总 = ${sum.toFixed(1)}`
+          : `总动量 = ${p1.toFixed(1)} + ${p2.toFixed(1)} = ${sum.toFixed(1)} kg·m/s`;
+        this.ctx.fillText(text, 15 * this.scale, 40 * this.scale);
+
+        if (Math.abs(sum) < 0.1) {
+          this.ctx.fillText(`（动量相互抵消）`, 15 * this.scale, 60 * this.scale);
+        }
+      }
+    }
+
+    // ==========================
+    // 3. 角动量
+    // ==========================
+    class AngularSim extends BaseSim {
+      constructor(id) {
+        super(id);
+
+        this.massPerNode = 2; // 固定质量
+        this.targetRadius = 100;
+        this.currentRadius = 100;
+
+        this.angle = 0;
+
+        // 恒定的角动量 L
+        this.L = 50000;
+
+        document.getElementById('input-r').addEventListener('input', e => {
+          this.targetRadius = parseFloat(e.target.value);
+          document.getElementById('val-r').textContent = this.targetRadius;
+        });
+      }
+
+      draw() {
+        // 半径平滑插值，做出「收臂」的感觉
+        const dr = (this.targetRadius - this.currentRadius) * 0.1;
+        this.currentRadius += dr;
+
+        // 物理计算
+        const I = 2 * this.massPerNode * (this.currentRadius * this.currentRadius);
+        const omega = this.L / I; // 旋转快慢
+        this.angle += omega * 0.05; // 每步转过的角度
+
+        // 开始绘制
+        this.ctx.fillStyle = this.bgColor || '#ffffff';
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.globalAlpha = 1.0;
+
+        const px = (this.w / 2) * this.scale;
+        const py = (this.h / 2) * this.scale;
+
+        // 动态限制画面上的半径，防止配重跑出屏幕
+        const maxAllowedR = Math.min(150, (this.w / 2) - 30);
+        const visualRadius = this.currentRadius * (maxAllowedR / 150) * this.scale;
+
+        // 中心轴
+        this.ctx.fillStyle = this.color;
+        this.ctx.beginPath();
+        this.ctx.arc(px, py, 6 * this.scale, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 绳 / 杆
+        const x1 = px + Math.cos(this.angle) * visualRadius;
+        const y1 = py + Math.sin(this.angle) * visualRadius;
+        const x2 = px + Math.cos(this.angle + Math.PI) * visualRadius;
+        const y2 = py + Math.sin(this.angle + Math.PI) * visualRadius;
+
+        this.ctx.strokeStyle = this.color;
+        this.ctx.globalAlpha = 0.5;
+        this.ctx.lineWidth = 3 * this.scale;
+        this.ctx.beginPath();
+        this.ctx.moveTo(x1, y1);
+        this.ctx.lineTo(x2, y2);
+        this.ctx.stroke();
+        this.ctx.globalAlpha = 1.0;
+
+        // 配重
+        const massR = 20 * this.scale;
+        this.ctx.fillStyle = this.accent;
+        this.ctx.beginPath(); this.ctx.arc(x1, y1, massR, 0, Math.PI * 2); this.ctx.fill();
+        this.ctx.fillStyle = this.accentSecondary;
+        this.ctx.beginPath(); this.ctx.arc(x2, y2, massR, 0, Math.PI * 2); this.ctx.fill();
+
+        // 读数
+        this.ctx.textAlign = 'left';
+        const fontSize = this.w < 500 ? 9 * this.scale : 13 * this.scale;
+        this.ctx.font = `600 ${fontSize}px sans-serif`;
+        this.ctx.fillStyle = this.color;
+        this.ctx.fillText(`角速度 ω = ${omega.toFixed(2)} rad/s`, 15 * this.scale, 30 * this.scale);
+        this.ctx.font = `400 ${fontSize}px sans-serif`;
+        this.ctx.fillText(`转动惯量 I = ${I.toFixed(0)}`, 15 * this.scale, 50 * this.scale);
+        this.ctx.fillText(`角动量 L = I·ω = ${this.L}`, 15 * this.scale, 70 * this.scale);
+      }
+    }
+
+    window.addEventListener('load', () => APP.init());
+  </script>
+</body>
+</html>

@@ -1,16 +1,18 @@
 /*
- * 工具通 · 浏览器实机检查 v3（开发用，无浏览器自动 skip）
+ * 工具通 · 浏览器实机检查 v4（开发用，无浏览器自动 skip）
  * 用本机 Edge / Chrome 无头模式 + CDP 打开真实页面，检查：
- *   1) 首页：无搜索框、8 张版块卡片（关于第一、无公告卡）、公告大框居中直呈 3 条公告、按 / 不聚焦
+ *   1) 首页：无搜索框、8 张版块卡片（关于第一、无公告卡）、公告大框居中直呈 4 条公告、按 / 不聚焦
  *   2) 主题切换（浅色 / 深色 + localStorage）
- *   3) 公告大框内的站内跳转（「前往工具版块 →」）
- *   4) 关于页：站点定位 / 8 版块导览 / 站点信息与更新记录 / 仓库与在线地址链接（同页打开、无 target）
- *   5) 逐一点开 8 个版块：标题、条目数、空版块占位
+ *   3) 公告大框内的站内跳转（「前往工具版块 →」「前往数学版块 →」）
+ *   4) 关于页：站点定位 / 8 版块导览 / 站点信息（v4）与更新记录（v4 / v3 / v2）/ 仓库与在线地址链接（同页打开、无 target）
+ *   5) 逐一点开 8 个版块：标题、条目数（数学 5 / 物理 20）、空版块占位
  *   6) 工具版块 / 英语版块：2 + 1 条目、外链 URL 精确、无 target=_blank、点击不被 SPA 拦截
- *   7) 浏览器功能支持检测页（114 项）、内置工具入口、重新检测
- *   8) 最近打开（最多 6 条、localStorage 持久化、旧 notice 版块记录被丢弃）
- *   9) 未知版块 / 未知工具 / 未知路由 / 已取消的 #/s/notice / #main 容错
- *  10) 390px 无横向溢出（含公告大框与关于页）；file:// 直开可用；全程无 console 报错
+ *   7) 数学版块 / 物理版块：kind=page 站内页面卡片（href 精确、无 target、aria-label、不劫持点击）
+ *   8) 浏览器功能支持检测页（116 项）、内置工具入口、重新检测
+ *   9) 直接访问独立页面：真题页（WebP 全部加载）与物理概念页（本地 MathJax 公式、canvas 非空白、无外站请求）
+ *  10) 最近打开（最多 6 条、localStorage 持久化、旧 notice 版块记录被丢弃）
+ *  11) 未知版块 / 未知工具 / 未知路由 / 已取消的 #/s/notice / #main 容错
+ *  12) 390px 无横向溢出（含公告大框、关于页、数学/物理版块、真题页与概念页）；file:// 直开可用；全程无 console 报错
  * 用法：node tests/browser-check.mjs
  * 环境变量 BROWSER_PATH 可指定浏览器可执行文件。
  */
@@ -35,26 +37,120 @@ const SECTIONS = [
   { id: 'about', name: '关于', items: 0, badge: '关于本站', layout: 'about' },
   { id: 'tools', name: '工具', items: 2, badge: '2 项' },
   { id: 'chinese', name: '语文', items: 0, badge: '筹备中' },
-  { id: 'math', name: '数学', items: 0, badge: '筹备中' },
+  { id: 'math', name: '数学', items: 5, badge: '5 项' },
   { id: 'english', name: '英语', items: 1, badge: '1 项' },
-  { id: 'physics', name: '物理', items: 0, badge: '筹备中' },
+  { id: 'physics', name: '物理', items: 20, badge: '20 项' },
   { id: 'chemistry', name: '化学', items: 0, badge: '筹备中' },
   { id: 'geography', name: '地理', items: 0, badge: '筹备中' }
 ];
 
-// 首页公告大框里 3 条公告的标题与正文关键片段（与 sections.js 的 ToolHub.notices 对应）
+// 数学 / 物理版块的站内页面卡片 href（顺序与 sections.js 的 items 一致）
+const MATH_HREFS = [
+  'pages/gaokao/math/2022-zhejiang/index.html',
+  'pages/gaokao/math/2023-xinkao1/index.html',
+  'pages/gaokao/math/2024-xinkao1/index.html',
+  'pages/gaokao/math/2025-xinkao1/index.html',
+  'pages/gaokao/math/2026-xinkao1/index.html'
+];
+const PHYSICS_EXAM_HREFS = [
+  'pages/gaokao/physics/2022-zhejiang-jan/index.html',
+  'pages/gaokao/physics/2022-zhejiang-jun/index.html',
+  'pages/gaokao/physics/2023-zhejiang-jan/index.html',
+  'pages/gaokao/physics/2023-zhejiang-jun/index.html',
+  'pages/gaokao/physics/2024-zhejiang-jan/index.html',
+  'pages/gaokao/physics/2024-zhejiang-jun/index.html',
+  'pages/gaokao/physics/2025-zhejiang-jan/index.html',
+  'pages/gaokao/physics/2025-zhejiang-jun/index.html',
+  'pages/gaokao/physics/2026-zhejiang-jan/index.html',
+  'pages/gaokao/physics/2026-zhejiang-jun/index.html'
+];
+const CONCEPT_HREFS = [
+  'pages/concepts/projectile-motion.html',
+  'pages/concepts/newtons-laws-of-motion.html',
+  'pages/concepts/simple-pendulum.html',
+  'pages/concepts/simple-oscillations.html',
+  'pages/concepts/conservation-of-energy.html',
+  'pages/concepts/conservation-of-momentum.html',
+  'pages/concepts/electric-fields.html',
+  'pages/concepts/magnetic-fields.html',
+  'pages/concepts/orbital-mechanics.html',
+  'pages/concepts/double-slit-experiment.html'
+];
+
+// 首页公告大框里 4 条公告的标题与正文关键片段（与 sections.js 的 ToolHub.notices 对应）
 const NOTICE_TITLES = [
+  '数学、物理版块上线：近 5 年浙江高考真题与物理互动笔记',
   'v3 改版上线：公告独立成大框，新增「关于」页',
   '工具栏目上线「成绩查询系统方案」',
   '英语栏目上线「静态单词查询网页实施方案」'
 ];
 const NOTICE_SNIPPETS = [
+  '10 个中文交互式物理概念笔记',
   '不再占用版块卡片位',
   '《成绩查询系统方案》',
   '《静态单词查询网页实施方案》'
 ];
-const NOTICE_COUNT = 3;
+const NOTICE_COUNT = 4;
 const BS_ITEM_COUNT = 116;
+
+// 在页面里逐张滚动触发懒加载，等所有 <img> 变成 complete && naturalWidth > 0
+const WAIT_IMGS_JS = `(function () {
+  document.documentElement.style.scrollBehavior = 'auto';
+  var imgs = [].slice.call(document.images);
+  return (async function () {
+    for (var i = 0; i < imgs.length; i++) {
+      if (!(imgs[i].complete && imgs[i].naturalWidth > 0)) {
+        imgs[i].setAttribute('loading', 'eager');
+        imgs[i].scrollIntoView({ block: 'center' });
+        await new Promise(function (r) { setTimeout(r, 180); });
+      }
+    }
+    var t0 = Date.now();
+    while (Date.now() - t0 < 8000) {
+      if (imgs.every(function (im) { return im.complete && im.naturalWidth > 0; })) break;
+      await new Promise(function (r) { setTimeout(r, 120); });
+    }
+    return {
+      n: imgs.length,
+      loaded: imgs.filter(function (im) { return im.complete && im.naturalWidth > 0; }).length,
+      dims: imgs.map(function (im) { return im.naturalWidth + 'x' + im.naturalHeight; })
+    };
+  })();
+})()`;
+
+// 等本地 MathJax 排版出 mjx-container（最多 12 秒）
+const WAIT_MJX_JS = `(function () {
+  var t0 = Date.now();
+  return new Promise(function (resolve) {
+    (function poll() {
+      var list = [].slice.call(document.querySelectorAll('mjx-container'));
+      if (list.length > 0 || Date.now() - t0 > 12000) {
+        resolve({ n: list.length, tag: list.length ? list[0].tagName : '', math: list.length ? list[0].textContent.slice(0, 24) : '' });
+        return;
+      }
+      setTimeout(poll, 150);
+    })();
+  });
+})()`;
+
+// 逐个滚动到 canvas 并采样 alpha，返回每个画布的尺寸与非空像素占比（空白画布为 0）
+const SAMPLE_CANVASES_JS = `(function () {
+  document.documentElement.style.scrollBehavior = 'auto';
+  var cs = [].slice.call(document.querySelectorAll('canvas'));
+  return (async function () {
+    var out = [];
+    for (var i = 0; i < cs.length; i++) {
+      cs[i].scrollIntoView({ block: 'center' });
+      await new Promise(function (r) { setTimeout(r, 420); });
+      var c = cs[i];
+      var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      var hit = 0, tot = 0;
+      for (var k = 3; k < d.length; k += 48) { tot++; if (d[k] > 8) hit++; }
+      out.push({ id: c.id, w: c.width, h: c.height, ratio: tot ? +(hit / tot).toFixed(4) : 0 });
+    }
+    return out;
+  })();
+})()`;
 
 if (!fs.existsSync(EMU)) {
   console.log('[skip] 未找到浏览器：' + EMU + '（可用 BROWSER_PATH 指定）');
@@ -73,6 +169,7 @@ function check(name, cond, detail) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.webp': 'image/webp', '.woff': 'font/woff', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon'
 };
 const server = http.createServer((req, res) => {
@@ -86,7 +183,8 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const BASE = 'http://127.0.0.1:' + server.address().port + '/index.html';
+const ORIGIN = 'http://127.0.0.1:' + server.address().port;
+const BASE = ORIGIN + '/index.html';
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -113,10 +211,13 @@ const waiters = [];
 let msgSeq = 1;
 let routeErrors = [];
 let routeWarnings = [];
+let navRequests = [];
 
 function handleEvent(msg) {
   const m = msg.method;
-  if (m === 'Runtime.exceptionThrown') {
+  if (m === 'Network.requestWillBeSent') {
+    navRequests.push(msg.params.request.url);
+  } else if (m === 'Runtime.exceptionThrown') {
     const d = msg.params.exceptionDetails || {};
     const text = (d.exception && (d.exception.description || d.exception.value)) || d.text || '未知异常';
     routeErrors.push('未捕获异常：' + String(text).split('\n')[0]);
@@ -170,6 +271,7 @@ let navSeq = 0;
 async function goto(url) {
   routeErrors = [];
   routeWarnings = [];
+  navRequests = [];
   // 在 # 之前插入唯一的查询串，强制每次都是整页加载（hash 路由本身不会触发 load）
   const hi = url.indexOf('#');
   const base = hi >= 0 ? url.slice(0, hi) : url;
@@ -215,6 +317,7 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Log.enable');
+  await send('Network.enable');
 
   /* ---------- 3. 首页：8 张版块卡片 + 公告大框 + 无搜索框 ---------- */
   console.log('\n── 首页：8 版块卡片（关于第一）+ 公告大框 + 无搜索框（1280×900）');
@@ -274,7 +377,7 @@ try {
     JSON.stringify(homeInfo.ids) === JSON.stringify(SECTIONS.map((s) => s.id)) && homeInfo.names.indexOf('公告') < 0,
     JSON.stringify(homeInfo.ids));
   check('卡片名称正确', JSON.stringify(homeInfo.names) === JSON.stringify(SECTIONS.map((s) => s.name)), JSON.stringify(homeInfo.names));
-  check('卡片徽标正确（关于本站 / 2 项 / 1 项 / 筹备中）',
+  check('卡片徽标正确（关于本站 / 2 项 / 5 项 / 1 项 / 20 项 / 筹备中）',
     JSON.stringify(homeInfo.badges) === JSON.stringify(SECTIONS.map((s) => s.badge)), JSON.stringify(homeInfo.badges));
   check('卡片整张可点（<a>，href=#/s/<id>）',
     homeInfo.tagName === 'A' && JSON.stringify(homeInfo.hrefs) === JSON.stringify(SECTIONS.map((s) => '#/s/' + s.id)),
@@ -287,21 +390,22 @@ try {
     'inputs=' + homeInfo.inputs + ' searchNodes=' + homeInfo.searchNodes + ' searchNamed=' + homeInfo.searchNamed);
   check('门户文案：hero 提到 8 个版块、不再提搜索',
     homeInfo.heroText.indexOf('8 个版块') >= 0 && homeInfo.heroText.indexOf('搜索') < 0, homeInfo.heroH1);
-  check('版块计数文案：8 个版块 · 3 条内容 · 3 条公告',
-    homeInfo.sectionCountText.indexOf('8 个版块') >= 0 && homeInfo.sectionCountText.indexOf('3 条公告') >= 0, homeInfo.sectionCountText);
+  check('版块计数文案：8 个版块 · 28 条内容 · 4 条公告',
+    homeInfo.sectionCountText.trim() === '8 个版块 · 28 条内容 · 4 条公告', homeInfo.sectionCountText);
   check('首页默认显示版块网格', homeInfo.gridVisible);
   check('首页存在公告大框（.notice-board）且可见', homeInfo.boardExists && homeInfo.boardVisible &&
     homeInfo.boardClass.indexOf('notice-board') >= 0, homeInfo.boardClass);
-  check('公告大框直接呈现 3 条公告（无需点击）', homeInfo.noticeCount === NOTICE_COUNT, '实际 ' + homeInfo.noticeCount);
-  check('公告大框含 3 条公告标题', NOTICE_TITLES.every((t) => homeInfo.noticeTitles.indexOf(t) >= 0), JSON.stringify(homeInfo.noticeTitles));
-  check('公告大框含 3 条正文关键片段',
+  check('公告大框直接呈现 4 条公告（无需点击）', homeInfo.noticeCount === NOTICE_COUNT, '实际 ' + homeInfo.noticeCount);
+  check('公告大框含 4 条公告标题', NOTICE_TITLES.every((t) => homeInfo.noticeTitles.indexOf(t) >= 0) &&
+    homeInfo.noticeTitles.length === NOTICE_COUNT, JSON.stringify(homeInfo.noticeTitles));
+  check('公告大框含 4 条正文关键片段',
     NOTICE_SNIPPETS.every((s) => homeInfo.noticeText.indexOf(s) >= 0), homeInfo.noticeText.slice(0, 120));
-  check('公告日期均为 2026-12-31（3 条）',
-    homeInfo.noticeDates.length === 3 && homeInfo.noticeDates.every((d) => d === '2026-12-31'), JSON.stringify(homeInfo.noticeDates));
+  check('公告日期均为 2026-12-31（4 条）',
+    homeInfo.noticeDates.length === 4 && homeInfo.noticeDates.every((d) => d === '2026-12-31'), JSON.stringify(homeInfo.noticeDates));
   check('公告大框标题旁标注最新更新时间与条数',
-    homeInfo.noticeText.indexOf('最新更新 2026-12-31') >= 0 && homeInfo.noticeText.indexOf('共 3 条') >= 0, homeInfo.noticeText.slice(0, 40));
-  check('公告内站内跳转链接为 #/s/tools 与 #/s/english',
-    JSON.stringify(homeInfo.noticeLinks) === JSON.stringify(['#/s/tools', '#/s/english']), JSON.stringify(homeInfo.noticeLinks));
+    homeInfo.noticeText.indexOf('最新更新 2026-12-31') >= 0 && homeInfo.noticeText.indexOf('共 4 条') >= 0, homeInfo.noticeText.slice(0, 40));
+  check('公告内站内跳转链接依次为 #/s/math、#/s/tools、#/s/english',
+    JSON.stringify(homeInfo.noticeLinks) === JSON.stringify(['#/s/math', '#/s/tools', '#/s/english']), JSON.stringify(homeInfo.noticeLinks));
   check('公告大框宽度在 760~880px 且小于内容区宽度',
     homeInfo.boardRect && homeInfo.boardRect.width >= 760 && homeInfo.boardRect.width <= 880 &&
     homeInfo.boardRect.width < (homeInfo.contentRight - homeInfo.contentLeft) - 100 &&
@@ -385,6 +489,34 @@ try {
     noticeJump.found && noticeJump.hash === '#/s/tools' && noticeJump.h1 === '工具' && noticeJump.crumb === '工具',
     JSON.stringify(noticeJump));
 
+  const noticeJumpMath = await evaluate(`(function () {
+    location.hash = '#/';
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        var link = document.querySelector('#notice-board .notice-link[href="#/s/math"]');
+        if (!link) { resolve({ found: false }); return; }
+        var label = link.textContent.trim();
+        link.click();
+        setTimeout(function () {
+          resolve({
+            found: true,
+            label: label,
+            hash: location.hash,
+            h1: (document.querySelector('.section-page h1') || {}).textContent || '',
+            crumb: (document.querySelector('.breadcrumb [aria-current="page"]') || {}).textContent || '',
+            entries: document.querySelectorAll('#entry-list .entry-card').length,
+            pages: document.querySelectorAll('#entry-list .entry-page').length
+          });
+        }, 280);
+      }, 280);
+    });
+  })()`);
+  check('点公告里「前往数学版块 →」进入 #/s/math（5 条 kind=page 卡片）',
+    noticeJumpMath.found && noticeJumpMath.label === '前往数学版块 →' && noticeJumpMath.hash === '#/s/math' &&
+    noticeJumpMath.h1 === '数学' && noticeJumpMath.crumb === '数学' &&
+    noticeJumpMath.entries === 5 && noticeJumpMath.pages === 5, JSON.stringify(noticeJumpMath));
+  check('公告跳转过程无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
   /* ---------- 6. 关于页 ---------- */
   console.log('\n── 关于页（首页点「关于」卡片进入 #/s/about）');
   await goto(BASE + '#/');
@@ -415,6 +547,7 @@ try {
           infoText: info ? info.textContent : '',
           kvRows: document.querySelectorAll('#about-info .kv dt').length,
           changelog: document.querySelectorAll('#about-changelog .changelog-item').length,
+          changelogVers: [].slice.call(document.querySelectorAll('#about-changelog .changelog-ver')).map(function (e) { return e.textContent.trim(); }),
           linkCount: links.length,
           linkHrefs: links.map(function (a) { return a.getAttribute('href'); }),
           linkTargets: links.map(function (a) { return a.getAttribute('target'); }),
@@ -451,11 +584,14 @@ try {
     JSON.stringify(aboutNav.guideLinks.slice().sort()) === JSON.stringify(
       ['chinese', 'tools', 'math', 'english', 'physics', 'chemistry', 'geography'].map((id) => '#/s/' + id).sort()),
     JSON.stringify(aboutNav.guideLinks));
-  check('站点信息含 v3 / 2026-12-31 / 零构建纯静态 / GitHub Pages / 浅色深色',
-    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v3') >= 0 && aboutNav.infoText.indexOf('2026-12-31') >= 0 &&
+  check('站点信息含 v4.0.0 / 2026-12-31 / 零构建纯静态 / GitHub Pages / 浅色深色 / 本地 MathJax',
+    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v4.0.0（2026-12-31 更新）') >= 0 &&
     aboutNav.infoText.indexOf('零构建纯静态') >= 0 && aboutNav.infoText.indexOf('GitHub Pages') >= 0 &&
-    aboutNav.infoText.indexOf('浅色 / 深色') >= 0, aboutNav.infoText.slice(0, 120));
-  check('更新记录列出 v3 与 v2 两条', aboutNav.changelog >= 2, '实际 ' + aboutNav.changelog);
+    aboutNav.infoText.indexOf('浅色 / 深色') >= 0 && aboutNav.infoText.indexOf('MathJax') >= 0 &&
+    aboutNav.infoText.indexOf('Apache-2.0') >= 0, aboutNav.infoText.slice(0, 140));
+  check('更新记录列出 v4 / v3 / v2 三条（v4 在首）',
+    aboutNav.changelog === 3 && JSON.stringify(aboutNav.changelogVers) === JSON.stringify(['v4', 'v3', 'v2']),
+    '实际 ' + aboutNav.changelog + ' ' + JSON.stringify(aboutNav.changelogVers));
   check('相关链接 2 条：GitHub 仓库与在线地址，href 精确',
     aboutNav.linkCount === 2 && aboutNav.linkHrefs.indexOf(URL_REPO) >= 0 && aboutNav.linkHrefs.indexOf(URL_SITE) >= 0,
     JSON.stringify(aboutNav.linkHrefs));
@@ -662,6 +798,195 @@ try {
     JSON.stringify(enClick));
   check('英语版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
+  /* ---------- 10.5 数学版块 / 物理版块：kind=page 站内页面卡片 ---------- */
+  console.log('\n── 数学版块（#/s/math）：5 条 kind=page 站内页面卡片');
+  await goto(BASE + '#/s/math');
+  const mathInfo = await evaluate(`(function () {
+    var cards = [].slice.call(document.querySelectorAll('#entry-list .entry-card'));
+    return {
+      n: cards.length,
+      pages: document.querySelectorAll('#entry-list .entry-page').length,
+      links: document.querySelectorAll('#entry-list .entry-link').length,
+      tools: document.querySelectorAll('#entry-list .entry-tool').length,
+      kinds: cards.map(function (c) { return c.getAttribute('data-kind'); }),
+      hrefs: cards.map(function (c) { return c.getAttribute('href'); }),
+      targets: cards.map(function (c) { return c.getAttribute('target'); }),
+      rels: cards.map(function (c) { return c.getAttribute('rel'); }),
+      arias: cards.map(function (c) { return c.getAttribute('aria-label') || ''; }),
+      texts: cards.map(function (c) { return c.textContent; }),
+      icons: cards.map(function (c) { return (c.querySelector('.entry-icon') || {}).textContent || ''; }),
+      allTargets: document.querySelectorAll('[target]').length,
+      blankAnchors: document.querySelectorAll('a[target="_blank"]').length
+    };
+  })()`);
+  check('数学版块 5 条卡片，全部为 entry-page（data-kind=page），无外链 / 内置工具卡片',
+    mathInfo.n === 5 && mathInfo.pages === 5 && mathInfo.links === 0 && mathInfo.tools === 0 &&
+    mathInfo.kinds.every((k) => k === 'page'), JSON.stringify(mathInfo.kinds));
+  check('数学 5 条 href 精确等于 5 套真题页相对路径（顺序固定）',
+    JSON.stringify(mathInfo.hrefs) === JSON.stringify(MATH_HREFS), JSON.stringify(mathInfo.hrefs));
+  check('数学 page 卡片无 target / rel，aria-label 写明「站内页面」+「当前页面打开」',
+    mathInfo.targets.every((t) => t === null) && mathInfo.rels.every((r) => r === null) &&
+    mathInfo.arias.every((a) => a.indexOf('站内页面') >= 0 && a.indexOf('当前页面打开') >= 0),
+    JSON.stringify(mathInfo.arias.slice(0, 2)));
+  check('数学 page 卡片文案：站内页面 / 当前页打开 / 打开 → / 标题与页数说明',
+    mathInfo.texts.every((t) => t.indexOf('站内页面') >= 0 && t.indexOf('当前页打开') >= 0 &&
+      t.indexOf('打开 →') >= 0 && t.indexOf('· 数学') >= 0 && t.indexOf('外部链接') < 0) &&
+    mathInfo.texts[0].indexOf('2022 年浙江卷 · 数学') >= 0 && mathInfo.texts[0].indexOf('共 2 页') >= 0 &&
+    mathInfo.texts[4].indexOf('2026 年新课标 I 卷 · 数学') >= 0 && mathInfo.texts[4].indexOf('共 3 页') >= 0,
+    mathInfo.texts[0].slice(0, 90));
+  check('数学 page 卡片图标为 📝，版块内无任何 target / target=_blank',
+    mathInfo.icons.every((x) => x === '📝') && mathInfo.allTargets === 0 && mathInfo.blankAnchors === 0,
+    JSON.stringify(mathInfo.icons));
+  check('数学版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  console.log('\n── 物理版块（#/s/physics）：20 条 kind=page 卡片（10 真题 + 10 概念页）');
+  await goto(BASE + '#/s/physics');
+  const phyInfo = await evaluate(`(function () {
+    var cards = [].slice.call(document.querySelectorAll('#entry-list .entry-card'));
+    return {
+      n: cards.length,
+      pages: document.querySelectorAll('#entry-list .entry-page').length,
+      kinds: cards.map(function (c) { return c.getAttribute('data-kind'); }),
+      hrefs: cards.map(function (c) { return c.getAttribute('href'); }),
+      targets: cards.map(function (c) { return c.getAttribute('target'); }),
+      rels: cards.map(function (c) { return c.getAttribute('rel'); }),
+      arias: cards.map(function (c) { return c.getAttribute('aria-label') || ''; }),
+      texts: cards.map(function (c) { return c.textContent; }),
+      icons: cards.map(function (c) { return (c.querySelector('.entry-icon') || {}).textContent || ''; }),
+      allTargets: document.querySelectorAll('[target]').length,
+      blankAnchors: document.querySelectorAll('a[target="_blank"]').length,
+      badge: (document.querySelector('.section-meta .badge') || {}).textContent || ''
+    };
+  })()`);
+  check('物理版块 20 条卡片，全部为 entry-page（data-kind=page），徽标「20 项内容」',
+    phyInfo.n === 20 && phyInfo.pages === 20 && phyInfo.kinds.every((k) => k === 'page') &&
+    phyInfo.badge === '20 项内容', JSON.stringify({ n: phyInfo.n, kind: phyInfo.kinds.slice(0, 2), badge: phyInfo.badge }));
+  check('物理 20 条 href：前 10 为真题页、后 10 为概念页（顺序固定）',
+    JSON.stringify(phyInfo.hrefs) === JSON.stringify([...PHYSICS_EXAM_HREFS, ...CONCEPT_HREFS]),
+    JSON.stringify(phyInfo.hrefs.slice(0, 2)) + ' … ' + JSON.stringify(phyInfo.hrefs.slice(-2)));
+  check('物理 page 卡片无 target / rel，aria-label 写明「站内页面」+「当前页面打开」',
+    phyInfo.targets.every((t) => t === null) && phyInfo.rels.every((r) => r === null) &&
+    phyInfo.arias.every((a) => a.indexOf('站内页面') >= 0 && a.indexOf('当前页面打开') >= 0),
+    JSON.stringify(phyInfo.arias.slice(0, 2)));
+  check('物理卡片文案：真题带页数（共 15 页），概念页为中文标题，均含站内页面 / 当前页打开 / 打开 →',
+    phyInfo.texts[0].indexOf('2022 年浙江 1 月选考 · 物理') >= 0 && phyInfo.texts[0].indexOf('共 15 页') >= 0 &&
+    phyInfo.texts[9].indexOf('2026 年浙江 6 月选考 · 物理') >= 0 && phyInfo.texts[9].indexOf('共 16 页') >= 0 &&
+    phyInfo.texts[10].indexOf('抛体运动') >= 0 && phyInfo.texts[19].indexOf('双缝干涉') >= 0 &&
+    phyInfo.texts.every((t) => t.indexOf('站内页面') >= 0 && t.indexOf('当前页打开') >= 0 && t.indexOf('打开 →') >= 0),
+    phyInfo.texts[10].slice(0, 80));
+  check('物理卡片图标：前 10 真题 📄、后 10 概念页 🎛️；版块内无任何 target',
+    phyInfo.icons.slice(0, 10).every((x) => x === '📄') && phyInfo.icons.slice(10).every((x) => x === '🎛️') &&
+    phyInfo.allTargets === 0 && phyInfo.blankAnchors === 0, JSON.stringify(phyInfo.icons.slice(8, 12)));
+  check('物理版块无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  // 点 kind=page 卡片：不应被 SPA 拦截（捕获阶段监听记录 defaultPrevented，再 preventDefault 阻止真的跳页）
+  const pageClick = await evaluate(`(function () {
+    var a = document.querySelectorAll('#entry-list .entry-page')[10];
+    var rec = { href: a.getAttribute('href'), text: a.textContent.slice(0, 12), prevented: null, hashBefore: location.hash };
+    function spy(e) { rec.prevented = e.defaultPrevented; e.preventDefault(); }
+    document.addEventListener('click', spy, true);
+    a.click();
+    document.removeEventListener('click', spy, true);
+    rec.hashAfter = location.hash;
+    rec.url = location.href.indexOf('/index.html') >= 0;
+    return rec;
+  })()`);
+  check('点概念页卡片（抛体运动）不被 SPA 拦截：未 preventDefault、href 原样、hash 不变',
+    pageClick.href === 'pages/concepts/projectile-motion.html' && pageClick.prevented === false &&
+    pageClick.hashBefore === '#/s/physics' && pageClick.hashAfter === '#/s/physics', JSON.stringify(pageClick));
+
+  const examClick = await evaluate(`(function () {
+    var a = document.querySelectorAll('#entry-list .entry-page')[0];
+    var rec = { href: a.getAttribute('href'), prevented: null, hashBefore: location.hash };
+    function spy(e) { rec.prevented = e.defaultPrevented; e.preventDefault(); }
+    document.addEventListener('click', spy, true);
+    a.click();
+    document.removeEventListener('click', spy, true);
+    rec.hashAfter = location.hash;
+    return rec;
+  })()`);
+  check('点真题页卡片（2022 年浙江 1 月选考）不被 SPA 拦截：未 preventDefault、href 原样、hash 不变',
+    examClick.href === 'pages/gaokao/physics/2022-zhejiang-jan/index.html' && examClick.prevented === false &&
+    examClick.hashBefore === '#/s/physics' && examClick.hashAfter === '#/s/physics', JSON.stringify(examClick));
+
+  /* ---------- 10.6 站内独立页面（http 直开）：真题页 + 概念页 ---------- */
+  console.log('\n── 独立页面直开 · 真题页（http：/pages/gaokao/math/2025-xinkao1/index.html）');
+  await goto(ORIGIN + '/pages/gaokao/math/2025-xinkao1/index.html');
+  const gk = await evaluate(`(function () {
+    var back = document.querySelector('a.back');
+    var h1 = document.querySelector('h1');
+    return {
+      title: document.title,
+      h1: h1 ? h1.textContent.trim() : '',
+      backHref: back ? back.getAttribute('href') : null,
+      backText: back ? back.textContent.replace(/\\s+/g, ' ').trim() : '',
+      figs: document.querySelectorAll('figure.page').length,
+      imgs: document.images.length,
+      pager: document.querySelectorAll('.pager a[href^="#p"]').length,
+      lazyAttrs: [].slice.call(document.images).map(function (im) { return im.getAttribute('loading'); }),
+      css: [].slice.call(document.querySelectorAll('link[rel="stylesheet"]')).map(function (l) { return l.getAttribute('href'); }),
+      js: [].slice.call(document.querySelectorAll('script[src]')).map(function (s) { return s.getAttribute('src'); }),
+      targets: document.querySelectorAll('[target]').length,
+      footer: (document.querySelector('footer.foot') || {}).textContent || ''
+    };
+  })()`);
+  check('真题页标题与 h1 正确（2025 年新课标 I 卷 · 数学 · 高考真题 | 工具通）',
+    gk.title === '2025 年新课标 I 卷 · 数学 · 高考真题 | 工具通' && gk.h1 === '2025 年新课标 I 卷 · 数学',
+    gk.title + ' | ' + gk.h1);
+  check('真题页结构：2 页 figure + 2 张图 + 页码导航 2 项，引用 ../../gaokao.css 与 ../../gaokao.js',
+    gk.figs === 2 && gk.imgs === 2 && gk.pager === 2 &&
+    gk.css.indexOf('../../gaokao.css') >= 0 && gk.js.indexOf('../../gaokao.js') >= 0,
+    JSON.stringify({ figs: gk.figs, imgs: gk.imgs, pager: gk.pager, css: gk.css, js: gk.js }));
+  check('真题页首图不懒加载、第 2 张 loading=lazy（静态属性）',
+    JSON.stringify(gk.lazyAttrs) === JSON.stringify([null, 'lazy']), JSON.stringify(gk.lazyAttrs));
+  check('真题页返回链接 ../../../../index.html#/s/math、文案「← 返回数学版块」、页脚含来源与许可、无 target',
+    gk.backHref === '../../../../index.html#/s/math' && gk.backText.indexOf('返回数学版块') >= 0 &&
+    gk.footer.indexOf('deekur/gaokaomath') >= 0 && gk.footer.indexOf('CC BY 4.0') >= 0 && gk.targets === 0,
+    gk.backHref + ' | ' + gk.backText);
+  const gkImgs = await evaluate(WAIT_IMGS_JS);
+  check('真题页 2 张 WebP 全部加载成功（complete + naturalWidth>0，1819×1287）',
+    gkImgs.n === 2 && gkImgs.loaded === 2 && gkImgs.dims.every((d) => d === '1819x1287'), JSON.stringify(gkImgs));
+  const gkExternal = navRequests.filter((u) => u.indexOf(ORIGIN + '/') !== 0);
+  check('真题页全部网络请求均来自本机 server（CDP 抓到 ' + navRequests.length + ' 条：html / gaokao.css / gaokao.js / 2 张 WebP），外站请求 0 条',
+    navRequests.length >= 5 && gkExternal.length === 0, JSON.stringify({ nav: navRequests.length, external: gkExternal }));
+  check('真题页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  console.log('\n── 独立页面直开 · 物理概念页（http：/pages/concepts/projectile-motion.html）');
+  await goto(ORIGIN + '/pages/concepts/projectile-motion.html');
+  const cp = await evaluate(`(function () {
+    var back = document.querySelector('.cn-back');
+    return {
+      title: document.title,
+      h1: (document.querySelector('h1') || {}).textContent || '',
+      backHref: back ? back.getAttribute('href') : null,
+      backText: back ? back.textContent.replace(/\\s+/g, ' ').trim() : '',
+      footer: (document.querySelector('.cn-footer') || {}).textContent || '',
+      canvases: document.querySelectorAll('canvas').length,
+      targets: document.querySelectorAll('[target]').length,
+      css: [].slice.call(document.querySelectorAll('link[rel="stylesheet"]')).map(function (l) { return l.getAttribute('href'); }),
+      scripts: [].slice.call(document.querySelectorAll('script[src]')).map(function (s) { return s.getAttribute('src'); })
+    };
+  })()`);
+  check('概念页标题 / h1 正确（抛体运动 · 物理互动笔记 | 工具通）',
+    cp.title === '抛体运动 · 物理互动笔记 | 工具通' && cp.h1.trim() === '抛体运动', cp.title + ' | ' + cp.h1);
+  check('概念页引用相对路径的 concepts.css / concepts.js / 本地 MathJax，无任何 target',
+    cp.css.indexOf('assets/concepts.css') >= 0 && cp.scripts.indexOf('assets/concepts.js') >= 0 &&
+    cp.scripts.indexOf('assets/mathjax/es5/tex-chtml.js') >= 0 && cp.targets === 0, JSON.stringify({ css: cp.css, scripts: cp.scripts }));
+  check('概念页返回链接 ../../index.html#/s/physics、页脚含 Physics-Notebook 与 MIT',
+    cp.backHref === '../../index.html#/s/physics' && cp.backText.indexOf('返回物理版块') >= 0 &&
+    cp.footer.indexOf('Physics-Notebook') >= 0 && cp.footer.indexOf('MIT') >= 0, cp.backHref + ' | ' + cp.footer.slice(0, 60));
+  const cpMath = await evaluate(WAIT_MJX_JS);
+  check('概念页公式已由本地 MathJax 渲染（mjx-container > 0）', cpMath.n > 0, JSON.stringify(cpMath));
+  const cpCanvas = await evaluate(SAMPLE_CANVASES_JS);
+  check('概念页 3 个 canvas 尺寸正常且全部非空白（非空像素占比 ≥ 0.0008）',
+    cpCanvas.length === 3 && cpCanvas.every((c) => c.w > 300 && c.h > 200 && c.ratio >= 0.0008), JSON.stringify(cpCanvas));
+  const cpPerf = await evaluate(`performance.getEntriesByType('resource').map(function (e) { return e.name; })`);
+  const cpExternal = cpPerf.concat(navRequests).filter((u) => u.indexOf(ORIGIN + '/') !== 0);
+  check('概念页全部网络请求均来自本机 server（CDP 抓到 ' + navRequests.length + ' 条 / resource ' + cpPerf.length + ' 条），外站请求 0 条',
+    navRequests.length >= 5 && cpPerf.length >= 4 && cpExternal.length === 0,
+    JSON.stringify({ nav: navRequests.length, perf: cpPerf.length, external: cpExternal, sample: navRequests.map((u) => u.replace(ORIGIN, '')) }));
+  check('概念页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
   /* ---------- 11. 最近打开（含旧 notice 记录兼容） ---------- */
   console.log('\n── 最近打开（最多 6 条，localStorage 持久化，旧 notice 记录丢弃）');
   await goto(BASE + '#/');
@@ -769,7 +1094,7 @@ try {
   /* ---------- 13. 窄屏（390×844） ---------- */
   console.log('\n── 移动端 390×844 无横向溢出');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  for (const hash of ['#/', '#/s/about', '#/s/tools', '#/s/english', '#/s/physics', '#/t/browser-support']) {
+  for (const hash of ['#/', '#/s/about', '#/s/tools', '#/s/english', '#/s/math', '#/s/physics', '#/t/browser-support']) {
     await goto(BASE + hash);
     const m = await evaluate(`(function () {
       var de = document.documentElement;
@@ -788,8 +1113,8 @@ try {
       cards: document.querySelectorAll('#section-grid .section-card').length
     };
   })()`);
-  check('390px 首页公告大框完整落在视口内（3 条公告、8 卡片、不溢出）',
-    mHome.sw <= mHome.iw + 1 && mHome.items === 3 && mHome.cards === 8 &&
+  check('390px 首页公告大框完整落在视口内（4 条公告、8 卡片、不溢出）',
+    mHome.sw <= mHome.iw + 1 && mHome.items === 4 && mHome.cards === 8 &&
     mHome.left >= 0 && mHome.right <= mHome.iw + 1 && mHome.width < mHome.iw, JSON.stringify(mHome));
   await goto(BASE + '#/s/about');
   const mAbout = await evaluate(`(function () {
@@ -804,6 +1129,48 @@ try {
   })()`);
   check('390px 关于页：链接不溢出、版块导览单列',
     mAbout.sw <= mAbout.iw + 1 && mAbout.links === 2 && mAbout.overflowLinks === 0 && mAbout.guideCols === 1, JSON.stringify(mAbout));
+
+  // 数学 / 物理版块页（20 条卡片）在 390px 下不溢出、卡片不超出视口
+  await goto(BASE + '#/s/physics');
+  const mPhy = await evaluate(`(function () {
+    var de = document.documentElement;
+    var cards = [].slice.call(document.querySelectorAll('#entry-list .entry-card'));
+    return {
+      sw: de.scrollWidth, iw: window.innerWidth,
+      cards: cards.length,
+      overflow: cards.filter(function (c) { return c.getBoundingClientRect().right > window.innerWidth + 1; }).length
+    };
+  })()`);
+  check('390px 物理版块：20 张卡片全部落在视口内、无横向溢出',
+    mPhy.sw <= mPhy.iw + 1 && mPhy.cards === 20 && mPhy.overflow === 0, JSON.stringify(mPhy));
+
+  // 独立页面（概念页 / 真题页）在 390px 下不溢出
+  await goto(ORIGIN + '/pages/concepts/projectile-motion.html');
+  const mCp = await evaluate(`(function () {
+    var de = document.documentElement;
+    var cs = [].slice.call(document.querySelectorAll('canvas'));
+    var ws = cs.map(function (c) { return c.getBoundingClientRect().width; });
+    return {
+      sw: de.scrollWidth, iw: window.innerWidth, canvases: cs.length,
+      maxCanvas: Math.max.apply(null, ws), minCanvas: Math.min.apply(null, ws)
+    };
+  })()`);
+  check('390px 概念页无横向溢出，3 个 canvas 自适应视口宽度（' + Math.round(mCp.minCanvas) + '–' + Math.round(mCp.maxCanvas) + 'px）',
+    mCp.sw <= mCp.iw + 1 && mCp.canvases === 3 && mCp.maxCanvas <= mCp.iw && mCp.minCanvas > 200, JSON.stringify(mCp));
+
+  await goto(ORIGIN + '/pages/gaokao/physics/2022-zhejiang-jan/index.html');
+  const mGk = await evaluate(`(function () {
+    var de = document.documentElement;
+    var imgs = [].slice.call(document.images);
+    return {
+      sw: de.scrollWidth, iw: window.innerWidth,
+      figs: document.querySelectorAll('figure.page').length,
+      overflow: imgs.filter(function (im) { return im.getBoundingClientRect().right > window.innerWidth + 1; }).length
+    };
+  })()`);
+  check('390px 真题页（15 页）无横向溢出，图片不超出视口',
+    mGk.sw <= mGk.iw + 1 && mGk.figs === 15 && mGk.overflow === 0, JSON.stringify(mGk));
+  check('390px 独立页面访问全程无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
   await send('Emulation.clearDeviceMetricsOverride');
 
   /* ---------- 14. file:// 直开 ---------- */
@@ -823,8 +1190,8 @@ try {
   })()`);
   check('file:// 首页 8 张版块卡片（关于第一）',
     f1.cards === 8 && f1.names.join(',') === SECTIONS.map((s) => s.name).join(','), JSON.stringify(f1.names));
-  check('file:// 首页公告大框 3 条公告、无搜索框、无 target',
-    f1.noticeItems === 3 && f1.noticeText.indexOf(NOTICE_SNIPPETS[0]) >= 0 && f1.inputs === 0 && f1.targets === 0,
+  check('file:// 首页公告大框 4 条公告、无搜索框、无 target',
+    f1.noticeItems === 4 && f1.noticeText.indexOf(NOTICE_SNIPPETS[0]) >= 0 && f1.inputs === 0 && f1.targets === 0,
     JSON.stringify({ n: f1.noticeItems, inputs: f1.inputs }));
   check('file:// 首页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
@@ -869,6 +1236,52 @@ try {
   check('file:// 浏览器检测页可用（' + BS_ITEM_COUNT + ' 项、4 组、4 pill）',
     f3.ws && f3.items === BS_ITEM_COUNT && f3.groups === 4 && f3.pills === 4, JSON.stringify(f3));
   check('file:// 检测页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  // 站内独立页面在 file:// 下同样可用（双击 HTML 即可）
+  await goto(pathToFileURL(path.join(ROOT, 'pages/gaokao/math/2025-xinkao1/index.html')).href);
+  const fGk = await evaluate(`(function () {
+    var back = document.querySelector('a.back');
+    return {
+      title: document.title,
+      h1: (document.querySelector('h1') || {}).textContent || '',
+      backHref: back ? back.getAttribute('href') : null,
+      figs: document.querySelectorAll('figure.page').length,
+      imgs: document.images.length
+    };
+  })()`);
+  const fGkImgs = await evaluate(WAIT_IMGS_JS);
+  check('file:// 真题页可直开：标题 / h1 / 返回链接正确，2 张 WebP 全部加载成功（1819×1287）',
+    fGk.title === '2025 年新课标 I 卷 · 数学 · 高考真题 | 工具通' && fGk.h1.trim() === '2025 年新课标 I 卷 · 数学' &&
+    fGk.backHref === '../../../../index.html#/s/math' && fGk.figs === 2 && fGk.imgs === 2 &&
+    fGkImgs.loaded === 2 && fGkImgs.dims.every((d) => d === '1819x1287'),
+    JSON.stringify({ fGk, fGkImgs }));
+  check('file:// 真题页全部请求都是 file: 协议（CDP 抓到 ' + navRequests.length + ' 条），无 http(s) 外站请求',
+    navRequests.length >= 5 && navRequests.every((u) => u.indexOf('file://') === 0),
+    JSON.stringify(navRequests.filter((u) => u.indexOf('file://') !== 0)));
+  check('file:// 真题页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
+
+  await goto(pathToFileURL(path.join(ROOT, 'pages/concepts/projectile-motion.html')).href);
+  const fCp = await evaluate(`(function () {
+    var back = document.querySelector('.cn-back');
+    return {
+      title: document.title,
+      h1: (document.querySelector('h1') || {}).textContent || '',
+      backHref: back ? back.getAttribute('href') : null,
+      canvases: document.querySelectorAll('canvas').length,
+      targets: document.querySelectorAll('[target]').length
+    };
+  })()`);
+  const fCpMath = await evaluate(WAIT_MJX_JS);
+  const fCpCanvas = await evaluate(SAMPLE_CANVASES_JS);
+  check('file:// 概念页可直开：标题 / 返回链接正确，本地 MathJax 渲染（mjx-container > 0），3 个 canvas 非空白',
+    fCp.title === '抛体运动 · 物理互动笔记 | 工具通' && fCp.h1.trim() === '抛体运动' &&
+    fCp.backHref === '../../index.html#/s/physics' && fCp.canvases === 3 && fCp.targets === 0 &&
+    fCpMath.n > 0 && fCpCanvas.length === 3 && fCpCanvas.every((c) => c.w > 300 && c.h > 200 && c.ratio >= 0.0008),
+    JSON.stringify({ fCp, mjx: fCpMath.n, canvas: fCpCanvas }));
+  check('file:// 概念页全部请求都是 file: 协议（CDP 抓到 ' + navRequests.length + ' 条：html / concepts.css / concepts.js / tex-chtml.js / 本地 woff），无外站请求',
+    navRequests.length >= 6 && navRequests.every((u) => u.indexOf('file://') === 0),
+    JSON.stringify(navRequests.filter((u) => u.indexOf('file://') !== 0)));
+  check('file:// 概念页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 } catch (e) {
   failed++;
   console.log('\n[异常] ' + (e && e.stack ? e.stack : e));
