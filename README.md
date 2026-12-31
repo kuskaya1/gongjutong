@@ -45,9 +45,9 @@
 
 | 版块 | 条目 | 类型 | 打开方式 | 链接 |
 |---|---|---|---|---|
-| 工具 | 成绩查询系统方案 | 外部链接 | **当前页面打开** | `https://workbuddy.link/p/k1FWbA93LiWgVspj2Kh43C?shareId=bfdb1679-f616-4842-932f-3d5fbf8d023a&ext2=copy_link` |
+| 工具 | 成绩查询系统方案 | 外部链接 | **当前页面打开** | `https://kuskaya1.github.io/score-query/` |
 | 工具 | 浏览器功能支持检测 | 内置工具 | 站内 `#/t/browser-support` | — |
-| 英语 | 静态单词查询网页实施方案 | 外部链接 | **当前页面打开** | `https://workbuddy.link/p/qY4p0vyFyT8oOuQnTvhpEl?shareId=cb776a80-2765-4cc8-acbc-aa7a12599448&ext2=copy_link` |
+| 英语 | 静态单词查询网页实施方案 | 外部链接 | **当前页面打开** | `https://kuskaya1.github.io/wordquery/` |
 
 **外链约定**：URL 在 `assets/js/sections.js` 里**原样保存**（不写 `&amp;`），渲染时用 `setAttribute` 写入 `href`；`<a>` 上**不设 `target`**——点击就在当前页面由浏览器默认行为打开，全站没有任何 `target="_blank"`。`app.js` 里也没有全局 click 拦截，SPA 路由不接管外链（`#/`、`#/s/...`、`#/t/...` 之外的地址一律交给浏览器）。
 
@@ -100,7 +100,7 @@ registry.js → utils.js → sections.js → tools/browser-support.js → app.js
 - 工具脚本在加载时就要调 `ToolHub.register()` / 取 `ToolHub.util`，必须排在 `registry.js` / `utils.js` 之后；
 - `app.js` 要等公告、版块数据与工具都就绪才能渲染，所以必须排最后。
 
-`index.html` 里的静态资源引用带 `?v=3` 查询串（GitHub Pages 的 CDN 会缓存静态资源约 10 分钟，改版时靠它避免"新 HTML + 旧 CSS"的错配）；发新版时把 `?v=` 后面的数字整体 +1 即可（v2 → v3 已经升过一次）。
+`index.html` 里的静态资源引用带 `?v=4` 查询串（GitHub Pages 的 CDN 会缓存静态资源约 10 分钟，改版时靠它避免"新 HTML + 旧 CSS"的错配）；发新版时把 `?v=` 后面的数字整体 +1 即可（v3 → v4 已经升过一次）。
 
 ---
 
@@ -168,7 +168,7 @@ npx serve .
   kind: 'link',
   title: '静态单词查询网页实施方案',
   desc: '外部方案文档：零构建、纯静态的单词查询网页实现方案。',
-  url: 'https://workbuddy.link/p/xxxxx?shareId=xxxxx&ext2=copy_link'
+  url: 'https://kuskaya1.github.io/xxxxx/'
 }
 
 // ② 内置工具入口（必须先在 assets/js/tools/ 里注册过同名 id）：
@@ -263,7 +263,7 @@ git push origin main
 ### 第 2 步：在 `index.html` 追加一行 `<script>`
 
 ```html
-<script defer src="./assets/js/tools/my-tool.js?v=3"></script>
+<script defer src="./assets/js/tools/my-tool.js?v=4"></script>
 ```
 
 位置要求：接在 `tools/` 那批脚本里，**在 `sections.js` / `utils.js` 之后、`app.js` 之前**（当前就是紧挨着 `tools/browser-support.js` 那一行之后）。放错位置会报 `ToolHub is not defined` 或工具页空白。
@@ -397,8 +397,8 @@ https://kuskaya1.github.io/gongjutong/
 站点挂在 **`/gongjutong/`** 子路径下，不是域名根。所以 `index.html` 里所有资源引用**必须走相对路径**：
 
 ```html
-<link rel="stylesheet" href="./assets/css/style.css?v=3">              <!-- ✅ 正确 -->
-<script defer src="./assets/js/app.js?v=3"></script>                    <!-- ✅ 正确 -->
+<link rel="stylesheet" href="./assets/css/style.css?v=4">              <!-- ✅ 正确 -->
+<script defer src="./assets/js/app.js?v=4"></script>                    <!-- ✅ 正确 -->
 
 <link rel="stylesheet" href="/assets/css/style.css">                   <!-- ❌ 错：指向了 kuskaya1.github.io/assets/… -->
 <script defer src="/gongjutong/assets/js/app.js"></script>             <!-- ❌ 错：写死仓库名，换仓库/自定义域名就废 -->
@@ -424,7 +424,7 @@ GitHub Pages 只在仓库里**启用过一次**之后，工作流才允许发布
 
 ### 5. 改了 CSS/JS，本地生效线上还是旧的
 
-GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做法是给 `index.html` 里的资源引用加版本查询串（当前 `?v=3`）——**发新版时把 `?v=` 统一 +1**，就能立刻绕开旧缓存。同一地址下，浏览器强制刷新（Ctrl/Cmd + Shift + R）也可以先排除本地缓存。
+GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做法是给 `index.html` 里的资源引用加版本查询串（当前 `?v=4`）——**发新版时把 `?v=` 统一 +1**，就能立刻绕开旧缓存。同一地址下，浏览器强制刷新（Ctrl/Cmd + Shift + R）也可以先排除本地缓存。
 
 ### 6. `.nojekyll` 有什么用？为什么工作流要开 `include-hidden-files`？
 
@@ -450,7 +450,7 @@ GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做�
 
 - **浏览器禁用 localStorage 时**：只有「最近打开」和主题偏好不会持久化（每次刷新回到默认），**版块浏览、外链、站内工具的功能不受影响**——所有存储访问都做了 try/catch 兜底。
 - **剪贴板**：内置工具「浏览器功能支持检测」的「复制检测报告」优先用 `navigator.clipboard`；不可用时（含 `file://` 等非安全上下文）自动降级到 `textarea + execCommand('copy')`，功能仍可用。
-- **外链依赖第三方**：两个方案链接指向 `workbuddy.link`，能否打开、内容是否更新取决于对方；本站不做代理、不做存活检测（零请求原则），链接失效时请更新 `assets/js/sections.js` 里的 `url`。外链在当前页面打开，离开本站后请用浏览器后退返回。
+- **外链依赖外部站点**：两个方案链接分别指向 `https://kuskaya1.github.io/score-query/` 与 `https://kuskaya1.github.io/wordquery/`，能否打开、内容是否更新取决于对应站点；本站不做代理、不做存活检测（零请求原则），链接失效时请更新 `assets/js/sections.js` 里的 `url`。外链在当前页面打开，离开本站后请用浏览器后退返回。
 - **公告不折叠**：3 条公告全部直接铺在首页大框里，条数变多时首页会变长——超过 5 条建议把最旧的归档进「关于」页的更新记录。
 - **空版块**：语文、数学、物理、化学、地理 5 个版块当前只有占位（`items: []`），页面上的「筹备中」由数据自动得出，加第一条条目后自动变成「N 项」。
 - **无外部请求**：字体用系统字体栈、favicon 是内联 data URI，页面自身不发任何第三方请求，可离线使用（外链条目除外，那是用户主动点击）。
@@ -462,7 +462,7 @@ GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做�
 ## 上线后验证清单
 
 - [ ] `curl -sI https://kuskaya1.github.io/gongjutong/` 返回 `HTTP/2 200`
-- [ ] 打开首页，样式正常（说明 `assets/css/style.css?v=3` 路径正确），看到 **8 张版块卡片**，第一张是「关于」、第二张是「工具」（没有「公告」卡）
+- [ ] 打开首页，样式正常（说明 `assets/css/style.css?v=4` 路径正确），看到 **8 张版块卡片**，第一张是「关于」、第二张是「工具」（没有「公告」卡）
 - [ ] 首页没有搜索框；按 `/` 不会聚焦任何输入框
 - [ ] 首页 hero 下方是居中的**公告大框**，3 条公告的标题与正文直接可读，「前往工具版块 →」能进 `#/s/tools`
 - [ ] 浏览器控制台无 404 / 无未捕获异常（说明 `assets/js/*.js` 路径正确）

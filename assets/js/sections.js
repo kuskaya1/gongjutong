@@ -89,7 +89,7 @@
           kind: 'link',
           title: '成绩查询系统方案',
           desc: '外部方案文档：成绩查询系统的页面结构与实现思路，点击在当前页面打开。',
-          url: 'https://workbuddy.link/p/k1FWbA93LiWgVspj2Kh43C?shareId=bfdb1679-f616-4842-932f-3d5fbf8d023a&ext2=copy_link'
+          url: 'https://kuskaya1.github.io/score-query/'
         },
         {
           id: 'browser-support',
@@ -134,7 +134,7 @@
           kind: 'link',
           title: '静态单词查询网页实施方案',
           desc: '外部方案文档：零构建、纯静态的单词查询网页实现方案，点击在当前页面打开。',
-          url: 'https://workbuddy.link/p/qY4p0vyFyT8oOuQnTvhpEl?shareId=cb776a80-2765-4cc8-acbc-aa7a12599448&ext2=copy_link'
+          url: 'https://kuskaya1.github.io/wordquery/'
         }
       ]
     },

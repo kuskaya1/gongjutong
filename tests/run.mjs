@@ -2,7 +2,7 @@
  * 工具通 · 自测脚本 v3（Node 直接运行：node tests/run.mjs）
  * 纯逻辑 + 静态一致性测试：不依赖浏览器、不依赖任何 npm 包。
  * 覆盖：公告数据 / 8 版块（关于第一）/ 关于页内容 / 无搜索残留 / 外链当前页打开（无 target=_blank）/
- *       已删除工具与 vendor 的清理 / 脚本依赖顺序与 ?v=3 / README 同步。
+ *       已删除工具与 vendor 的清理 / 脚本依赖顺序与 ?v=4 / README 同步。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,8 +52,8 @@ const SECTION_IDS = ['about', 'tools', 'chinese', 'math', 'english', 'physics', 
 const SECTION_NAMES = ['关于', '工具', '语文', '数学', '英语', '物理', '化学', '地理'];
 const EMPTY_SECTIONS = ['chinese', 'math', 'physics', 'chemistry', 'geography'];
 
-const URL_SCORE_QUERY = 'https://workbuddy.link/p/k1FWbA93LiWgVspj2Kh43C?shareId=bfdb1679-f616-4842-932f-3d5fbf8d023a&ext2=copy_link';
-const URL_WORD_QUERY = 'https://workbuddy.link/p/qY4p0vyFyT8oOuQnTvhpEl?shareId=cb776a80-2765-4cc8-acbc-aa7a12599448&ext2=copy_link';
+const URL_SCORE_QUERY = 'https://kuskaya1.github.io/score-query/';
+const URL_WORD_QUERY = 'https://kuskaya1.github.io/wordquery/';
 const URL_REPO = 'https://github.com/kuskaya1/gongjutong';
 const URL_SITE = 'https://kuskaya1.github.io/gongjutong/';
 
@@ -382,14 +382,14 @@ test('index.html 只引入 5 个脚本，顺序为 registry → utils → sectio
   }
 });
 
-test('index.html 的资源引用整体升级到 ?v=3（无 ?v=2 残留）', () => {
+test('index.html 的资源引用整体升级到 ?v=4（无 ?v=3 残留）', () => {
   const html = read('index.html');
   const refs = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
   ok(refs.length >= 6, '静态资源引用数量：' + refs.length);
   for (const ref of refs) {
-    ok(/\?v=3$/.test(ref), '资源必须带 ?v=3：' + ref);
+    ok(/\?v=4$/.test(ref), '资源必须带 ?v=4：' + ref);
   }
-  ok(html.indexOf('?v=2') < 0, 'index.html 仍有 ?v=2 残留');
+  ok(html.indexOf('?v=3') < 0, 'index.html 仍有 ?v=3 残留');
 });
 
 test('index.html 的所有 script / link 资源为相对路径且文件真实存在', () => {
@@ -566,8 +566,12 @@ test('README 记录了 8 个版块（首行关于，无公告行）与两个外�
   }
   ok(readme.indexOf(URL_SCORE_QUERY) >= 0, 'README 缺少成绩查询系统方案 URL');
   ok(readme.indexOf(URL_WORD_QUERY) >= 0, 'README 缺少单词查询方案 URL');
-  ok(readme.indexOf(URL_SCORE_QUERY.replace(/&/g, '&amp;')) < 0, 'README 中的 URL 不能写成 &amp; 转义形式');
-  ok(readme.indexOf(URL_WORD_QUERY.replace(/&/g, '&amp;')) < 0, 'README 中的 URL 不能写成 &amp; 转义形式');
+  if (URL_SCORE_QUERY.indexOf('&') >= 0) {
+    ok(readme.indexOf(URL_SCORE_QUERY.replace(/&/g, '&amp;')) < 0, 'README 中的 URL 不能写成 &amp; 转义形式');
+  }
+  if (URL_WORD_QUERY.indexOf('&') >= 0) {
+    ok(readme.indexOf(URL_WORD_QUERY.replace(/&/g, '&amp;')) < 0, 'README 中的 URL 不能写成 &amp; 转义形式');
+  }
   ok(readme.indexOf('#/s/about') >= 0, 'README 应说明 #/s/about 关于页');
   ok(readme.indexOf('| 1 | 关于 |') >= 0, 'README 版块表首行应为关于');
   ok(!/\|\s*公告\s*\|\s*`#\/s\/notice`/.test(readme), 'README 版块表不应再有公告行');
@@ -593,9 +597,9 @@ test('README 说明 sections.js 数据文件与「如何新增一条公告」「
   ok(readme.indexOf('vendor') >= 0 && /删除/.test(readme), 'README 应说明 vendor 已删除');
 });
 
-test('README 的缓存版本已升到 ?v=3', () => {
-  ok(readme.indexOf('?v=3') >= 0, 'README 应写明 ?v=3');
-  ok(readme.indexOf('?v=2') < 0, 'README 不应残留 ?v=2');
+test('README 的缓存版本已升到 ?v=4', () => {
+  ok(readme.indexOf('?v=4') >= 0, 'README 应写明 ?v=4');
+  ok(readme.indexOf('?v=3') < 0, 'README 不应残留 ?v=3');
 });
 
 test('README 不再残留 word-count 等已删工具示例', () => {

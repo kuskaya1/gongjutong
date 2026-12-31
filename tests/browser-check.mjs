@@ -25,8 +25,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EMU = process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 
-const URL_SCORE = 'https://workbuddy.link/p/k1FWbA93LiWgVspj2Kh43C?shareId=bfdb1679-f616-4842-932f-3d5fbf8d023a&ext2=copy_link';
-const URL_WORD = 'https://workbuddy.link/p/qY4p0vyFyT8oOuQnTvhpEl?shareId=cb776a80-2765-4cc8-acbc-aa7a12599448&ext2=copy_link';
+const URL_SCORE = 'https://kuskaya1.github.io/score-query/';
+const URL_WORD = 'https://kuskaya1.github.io/wordquery/';
 const URL_REPO = 'https://github.com/kuskaya1/gongjutong';
 const URL_SITE = 'https://kuskaya1.github.io/gongjutong/';
 
