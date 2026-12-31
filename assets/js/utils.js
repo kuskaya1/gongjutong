@@ -145,7 +145,7 @@
     return u.groupDigits(s);
   };
 
-  // UTF-8 字节数（轻量版本；精确场景用 TCCore.bytes.utf8Encode(str).length）
+  // UTF-8 字节数（按 Unicode 码点估算，不创建中间数组；精确编码请用 TextEncoder）
   u.byteLen = function (str) {
     str = String(str);
     var len = 0;

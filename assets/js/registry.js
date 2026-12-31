@@ -1,15 +1,16 @@
 /*
  * 工具通 · 注册表与命名空间
  * 其他脚本通过 window.ToolHub 访问：register / tools / getTool / categories / categoryName。
+ * 说明：站点的版块与条目数据在 assets/js/sections.js（ToolHub.sections / searchSite / getSection）。
  */
 (function (g) {
   'use strict';
 
   var ToolHub = g.ToolHub = g.ToolHub || {};
 
-  ToolHub.version = '1.0.0';
+  ToolHub.version = '2.0.0';
 
-  // 分类顺序即首页 chips 顺序
+  // 工具分类：仅用于工具页标注与「同类工具」，首页导航已改为 8 个版块（sections.js）
   ToolHub.categories = [
     { id: 'text', name: '文本', icon: '✍️' },
     { id: 'codec', name: '编码转换', icon: '🔄' },
@@ -75,21 +76,6 @@
   ToolHub.toolsByCategory = function (categoryId) {
     if (categoryId === 'all' || !categoryId) return ToolHub.tools.slice();
     return (byCategory[categoryId] || []).slice();
-  };
-
-  // 首页搜索：空格分词，所有词都需命中（名称 / 关键词 / 描述 / id / 分类名）
-  ToolHub.searchTools = function (query, categoryId) {
-    var list = ToolHub.toolsByCategory(categoryId || 'all');
-    var q = String(query || '').trim().toLowerCase();
-    if (!q) return list;
-    var tokens = q.split(/\s+/);
-    return list.filter(function (t) {
-      var hay = [t.name, t.id, t.desc, t.keywords.join(' '), ToolHub.categoryName(t.category)].join(' ').toLowerCase();
-      for (var i = 0; i < tokens.length; i++) {
-        if (hay.indexOf(tokens[i]) < 0) return false;
-      }
-      return true;
-    });
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : window);
