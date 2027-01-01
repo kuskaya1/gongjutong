@@ -9,7 +9,7 @@
 
   var ToolHub = g.ToolHub = g.ToolHub || {};
 
-  ToolHub.version = '4.1.0';
+  ToolHub.version = '4.2.0';
 
   // 工具分类：仅用于工具页标注与「同类工具」，首页导航由 8 个版块构成（sections.js）
   ToolHub.categories = [

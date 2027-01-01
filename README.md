@@ -4,7 +4,7 @@
 
 **在线访问：<https://kuskaya1.github.io/gongjutong/>**
 
-当前版本 **v4.1.0**（2026-12-31 更新；站内完整更新记录见「关于」页 `#/s/about`）。
+当前版本 **v4.2.0**（2027-01-01 更新；站内完整更新记录见「关于」页 `#/s/about`）。
 
 ---
 
@@ -110,7 +110,7 @@
 
 ```
 gongjutong/
-├── index.html                  # 唯一入口页（首页 + 版块/工具容器），按固定顺序静态引入 5 个脚本
+├── index.html                  # 唯一入口页（首页 + 版块/工具容器），内联 CDN 加载器按固定顺序引入 5 个脚本（jsDelivr 优先 + 本地回退）
 ├── assets/
 │   ├── css/
 │   │   └── style.css           # 全站样式（设计令牌 + 组件 + 公告大框/版块卡片/条目/关于页 + 浏览器检测 + 响应式）
@@ -129,8 +129,8 @@ gongjutong/
 │   │   ├── math/<slug>/index.html + p-01.webp …    # 数学 5 套（每套 2~3 页）
 │   │   └── physics/<slug>/index.html + p-01.webp … # 物理 10 套（每套 15~19 页）
 │   └── concepts/               # 物理交互概念笔记：10 个中文独立 HTML
-│       ├── <slug>.html × 10
-│       └── assets/             # concepts.css / concepts.js / mathjax（本地 MathJax 3.2.2，无 CDN）
+│       ├── <slug>.html × 10    # MathJax 主脚本走 jsDelivr CDN 优先，onerror 回退本地
+│       └── assets/             # concepts.css / concepts.js / mathjax（本地 MathJax 3.2.2 全量内置：主脚本回退源 + woff 字体）
 ├── tests/
 │   ├── run.mjs                 # 静态断言：数据/契约、站内页面存在性、外链当前页打开、已删文件清理、脚本顺序、README 同步
 │   └── browser-check.mjs       # 无头浏览器实机断言（Edge + CDP）
@@ -148,10 +148,12 @@ gongjutong/
 > v4 新增 `pages/` 目录：数学、物理版块接入 15 套浙江适用高考真题（整页 WebP 扫描图，每套一个独立 HTML）与 10 个中文交互概念笔记；`sections.js` 的条目新增 `kind: 'page'`（站内页面）。内容来源与许可见下文《内容来源与许可》。
 >
 > v4.1 是细节打磨：站内页面卡片（`.entry-page`）加左侧 3px 主题色指示条、更明显的图标底色与主题色「打开 →」/ hover 边框，与内置工具卡（`.entry-tool`）、外链卡（`.entry-link`）在视觉上区分开；条目卡片补 `:focus-visible` 键盘焦点轮廓（主题色、保持卡片圆角）；关于页版本标识升到 v4.1；`index.html` 资源缓存参数升到 `?v=6`。路由、公告、版块条目数据与 `pages/` 内容均未改动。
+
+> v4.2 是加载链路改造：首页 6 个静态资源（`style.css` + 5 个脚本）与 10 个概念页的 MathJax 主脚本（`tex-chtml.js`）改为 **jsDelivr CDN 优先加载**（`https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/<仓库内路径>`，见下文《CDN 加速架构与发布流程》），`onerror` 或 4 秒超时自动回退本地同源文件（首页回退 URL 带 `?v=7`），本地也失败才算失败；任一 CDN 资源失败即写 24 小时故障记忆（localStorage `toolhubCdnDown`），期间直接走本地不再试 CDN。真题页（`pages/gaokao/`）完全不接入；概念页的 MathJax 配置、woff 字体与 `concepts.css` / `concepts.js` 保持本地。站点对外承诺由「无 CDN、无外部请求」调整为「**默认无第三方请求依赖：CDN 仅作加速通道，且可完全降级为本地**」——离线与 `file://` 双击使用不受影响。本地缓存参数升到 `?v=7`。
 >
 > 站点是「仓库根目录 = 站点根目录」。仓库里除上面这些之外不要放别的东西——凡是进仓库的文件，下次部署都会原样发到线上。
 
-`index.html` 里脚本的加载顺序是**有依赖的、不能乱**：
+`index.html` 不再用静态 `<script defer src>` / `<link>` 标签，而是由一段**内联 CDN 加载器**接管全部 6 个静态资源（1 CSS + 5 脚本）。JS 的加载顺序仍是**有依赖的、不能乱**：
 
 ```
 registry.js → utils.js → sections.js → tools/browser-support.js → app.js
@@ -161,7 +163,14 @@ registry.js → utils.js → sections.js → tools/browser-support.js → app.js
 - 工具脚本在加载时就要调 `ToolHub.register()` / 取 `ToolHub.util`，必须排在 `registry.js` / `utils.js` 之后；
 - `app.js` 要等公告、版块数据与工具都就绪才能渲染，所以必须排最后。
 
-`index.html` 里的静态资源引用带 `?v=6` 查询串（GitHub Pages 的 CDN 会缓存静态资源约 10 分钟，改版时靠它避免"新 HTML + 旧 CSS"的错配）；发新版时把 `?v=` 后面的数字整体 +1 即可（v4.1 已按这个规则把缓存参数整体 +1 过一次）。`pages/` 下的独立页面不在该机制内，改它们时文件名/路径不变则靠 CDN 自然过期（约 10 分钟）或加查询串。
+加载器的行为（详见 `index.html` 内注释）：
+
+- 每个资源先试 jsDelivr CDN（`CDN_BASE = https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/`，tag 固定、immutable 缓存）；`onerror` 或 **4 秒超时**即回退本地 `./assets/...?v=7`，本地也失败才算失败（与旧静态标签行为一致）。
+- **JS 严格串行**：前一个 onload / 回退完成后才加载下一个；CSS 与脚本无顺序依赖，先行并行。动态插入的脚本显式 `async = false` 双保险。
+- **CDN 故障记忆**：任一 CDN 资源失败即写 localStorage `toolhubCdnDown`（24 小时过期），期间直接走本地不再试 CDN；读写全程 try/catch（`file://` 禁 localStorage 时静默降级），回退成功后不清标记、下次会话再试。
+- 极旧浏览器无 `Promise` 时跳过 CDN、按序直插本地脚本（保持 `file://` 兼容底线）；动态脚本执行时 `DOMContentLoaded` 不会再触发，`app.js` 的启动已按 `readyState === 'loading'` 分支处理。
+
+`index.html` 加载器里的本地回退 URL 带 `?v=7` 查询串（GitHub Pages 的 CDN 会缓存静态资源约 10 分钟，改版时靠它避免"新 HTML + 旧 CSS"的错配）；发新版时把 `?v=` 后面的数字整体 +1 **并同步打 git tag**（见下文发布流程，jsDelivr 的 `@vX.Y` 也随之更新）。`pages/` 下的独立页面不在该机制内，改它们时文件名/路径不变则靠 CDN 自然过期（约 10 分钟）或加查询串。
 
 ---
 
@@ -169,7 +178,7 @@ registry.js → utils.js → sections.js → tools/browser-support.js → app.js
 
 **① 直接双击 `index.html`**（`file://` 协议）
 
-本项目全是普通 `<script defer>` 静态脚本（**无 ES module、无 `fetch()`、无 CDN 依赖**；favicon 是内联 data URI、字体用系统字体栈），所以 `file://` 下能完整运行，双击即可看效果，且不会产生任何额外网络请求（物理概念页另会读取仓库内的本地 MathJax 与 woff 字体，同样不出站）。
+本项目全是普通静态脚本（**无 ES module、无 `fetch()`**；favicon 是内联 data URI、字体用系统字体栈）。jsDelivr CDN 只是加速通道：CDN 可达时资源走 CDN，不可达 / 被墙 / 404 时 `onerror` 或 4 秒超时自动回退仓库内本地文件，所以 `file://` 下能完整运行，双击即可看效果（唯一代价：CDN 被墙时首次打开最多多等 4 秒超时；故障记忆生效后 24 小时内不再尝试 CDN）。物理概念页另会加载 MathJax 与本地 woff 字体，主脚本 CDN 失败同样回退本地，字体始终本地读取，同样不出站（除 jsDelivr 尝试外）。
 
 **② Python 自带静态服务器**（无需安装任何依赖）
 
@@ -358,13 +367,22 @@ git push origin main
 - 工具内**不引 CDN、不发网络请求**，保证离线可用。
 - 内容形态与判定口径按下一节《新工具统一规格》来（先读 `assets/js/tools/browser-support.js`）。
 
-### 第 2 步：在 `index.html` 追加一行 `<script>`
+### 第 2 步：把它登记进 index.html 的 CDN 加载器
 
-```html
-<script defer src="./assets/js/tools/my-tool.js?v=6"></script>
+`index.html` 已没有静态 `<script>` 标签——打开 `index.html` 里的内联加载器，把新脚本插入 `JS_PATHS` 数组（**数组顺序即串行加载顺序**）。位置要求：插在 `tools/` 那批里，**在 `sections.js` / `utils.js` 之后、`app.js` 之前**（当前即紧挨 `'assets/js/tools/browser-support.js'` 之后）：
+
+```js
+var JS_PATHS = [
+  'assets/js/registry.js',
+  'assets/js/utils.js',
+  'assets/js/sections.js',
+  'assets/js/tools/browser-support.js',
+  'assets/js/tools/my-tool.js',        // ← 新增在这里
+  'assets/js/app.js'
+];
 ```
 
-位置要求：接在 `tools/` 那批脚本里，**在 `sections.js` / `utils.js` 之后、`app.js` 之前**（当前就是紧挨着 `tools/browser-support.js` 那一行之后）。放错位置会报 `ToolHub is not defined` 或工具页空白。
+放错顺序会报 `ToolHub is not defined` 或工具页空白。CDN 优先与本地 `?v=7` 回退由加载器统一处理，不需要为新脚本写任何额外逻辑。
 
 ### 第 3 步：把它挂到版块（`assets/js/sections.js`）
 
@@ -426,7 +444,7 @@ git push origin main
    - 有实时性数字的地方用 `font-variant-numeric: tabular-nums`，避免跳动。
 6. **体验与存量约定不变**
    - 浅色 / 深色双主题都正常（只用 CSS 变量，不写死颜色）；390px 窄屏无横向溢出；键盘可达；`aria-live` 结果区礼貌播报。
-   - 单文件 `assets/js/tools/<id>.js`，ES5 IIFE + `ToolHub.register({...})`；`mount(root)` 只操作 `root`；返回 `cleanup` 清理定时器/监听器；**无 ESM、无 CDN、无 `fetch`、无外部依赖**；资源用 `./assets/...` 相对路径；`index.html` 按「registry → utils → sections → tools → app」顺序引入。
+   - 单文件 `assets/js/tools/<id>.js`，ES5 IIFE + `ToolHub.register({...})`；`mount(root)` 只操作 `root`；返回 `cleanup` 清理定时器/监听器；**无 ESM、无 `fetch`、无外部依赖**；资源用 `./assets/...` 相对路径；`index.html` 内联加载器按「registry → utils → sections → tools → app」顺序串行引入（新工具插入 `JS_PATHS` 对应位置）。
 7. **测试门槛（不达标不合并）**
    - 核心逻辑/算法规格进 `tests/run.mjs`（确定性向量、边界与非法输入），版块/条目/公告数据与静态一致性同样进 `tests/run.mjs`；
    - 交互与渲染进 `tests/browser-check.mjs`（无头浏览器实机断言：页面挂载、关键输入→输出、无 console 报错/未捕获异常、未知路由回首页、390px 无溢出、`file://` 直开）；
@@ -481,6 +499,45 @@ https://kuskaya1.github.io/gongjutong/
 
 ---
 
+## CDN 加速架构与发布流程（v4.2 起）
+
+### 架构
+
+```
+页面请求静态资源
+      │
+      ├─ ① jsDelivr CDN 优先：https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/<仓库内路径>
+      │      （@tag 固定 → immutable，缓存可无限期；换内容必须打新 tag）
+      │
+      ├─ ② onerror / 4 秒超时 → 回退本地同源文件（./assets/...?v=7 或概念页本地 tex-chtml.js）
+      │      （本地也失败才算失败，行为与 v4.1 纯本地一致）
+      │
+      └─ ③ CDN 故障记忆：任一 CDN 资源失败 → localStorage toolhubCdnDown 记 24h 过期时间戳
+             （期间直接走本地不再试 CDN；读写全程 try/catch，file:// 禁 localStorage 时静默降级）
+```
+
+- 可用镜像域名：`fastly.jsdelivr.net`（当前使用）/ `gcore.jsdelivr.net` / `testingcf.jsdelivr.net`——想换镜像只改 `index.html` 的 `CDN_BASE` 与概念页脚本 URL 即可。
+- 概念页 MathJax 的 `loader.paths.mathjax` 保持本地相对路径 `assets/mathjax/es5`，woff 字体始终从本地读取，不因 CDN 改变。
+- 真题页（`pages/gaokao/`）不接入 CDN，仍是纯本地。
+
+### 发布流程（缺一步 CDN 就不会更新）
+
+```bash
+# 1. 提交并推送 main（GitHub Pages 走这条线发布）
+git add ... && git commit -m "..."
+git push origin main
+
+# 2. 打 tag（jsDelivr 的 @X.Y 只有打了 tag 才会出现/更新）
+git tag -a v4.2 -m "v4.2: jsDelivr CDN 优先加载 + 本地回退"
+
+# 3. 推送 tag
+git push origin v4.2
+```
+
+发布后验证 CDN：`curl -sI https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/assets/js/registry.js` 应返回 `HTTP/2 200`。**忘了打 tag 的后果**：CDN URL 404 → 加载器回退本地，站点仍正常，只是加速通道没生效。
+
+---
+
 ## 常见问题
 
 ### 1. 首次部署后打开是 404，或 Pages 设置页显示 "Your site is ready to be published"
@@ -496,8 +553,9 @@ https://kuskaya1.github.io/gongjutong/
 站点挂在 **`/gongjutong/`** 子路径下，不是域名根。所以 `index.html` 里所有资源引用**必须走相对路径**：
 
 ```html
-<link rel="stylesheet" href="./assets/css/style.css?v=6">              <!-- ✅ 正确 -->
-<script defer src="./assets/js/app.js?v=6"></script>                    <!-- ✅ 正确 -->
+<!-- v4.2 起由 index.html 内联加载器动态插入，本地回退 URL 形态（相对路径）： -->
+load('./assets/css/style.css?v=7')            <!-- ✅ 正确 -->
+load('./assets/js/app.js?v=7')                <!-- ✅ 正确 -->
 
 <link rel="stylesheet" href="/assets/css/style.css">                   <!-- ❌ 错：指向了 kuskaya1.github.io/assets/… -->
 <script defer src="/gongjutong/assets/js/app.js"></script>             <!-- ❌ 错：写死仓库名，换仓库/自定义域名就废 -->
@@ -523,7 +581,7 @@ GitHub Pages 只在仓库里**启用过一次**之后，工作流才允许发布
 
 ### 5. 改了 CSS/JS，本地生效线上还是旧的
 
-GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做法是给 `index.html` 里的资源引用加版本查询串（当前 `?v=6`）——**发新版时把 `?v=` 统一 +1**，就能立刻绕开旧缓存。同一地址下，浏览器强制刷新（Ctrl/Cmd + Shift + R）也可以先排除本地缓存。
+GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做法是：`index.html` 加载器里本地回退 URL 带版本查询串（当前 `?v=7`）——**发新版时把 `?v=` 统一 +1**，就能立刻绕开旧缓存；jsDelivr 侧资源挂在 `@X.Y` tag 上（immutable，不存在"改了还是旧的"问题），发新版打新 tag 即可（见《CDN 加速架构与发布流程》）。同一地址下，浏览器强制刷新（Ctrl/Cmd + Shift + R）也可以先排除本地缓存。
 
 ### 6. `.nojekyll` 有什么用？为什么工作流要开 `include-hidden-files`？
 
@@ -572,9 +630,10 @@ GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做�
 - **空版块**：语文、化学、地理 3 个版块当前只有占位（`items: []`），页面上的「筹备中」由数据自动得出，加第一条条目后自动变成「N 项」。
 - **高考真题是整页图片**：每套卷按原 PDF 逐页渲染成 WebP 嵌入页面（110 DPI，单页约 3–166KB、多数 60–90KB；15 套 177 页合计约 13MB / 12.6 MiB），公式与图形 100% 原样还原，但页面文字不可选中/不可搜索，也无法复制题干。
 - **真题与概念页的来源许可**：见下一节《内容来源与许可》——物理真题是 CC BY-NC 4.0（非商业），如将来要把站点用于商业用途，须先下线物理真题与概念页。
-- **物理概念页不参与 SPA 状态**：独立页面不写入「最近打开」，没有深色主题（全站浅色），公式渲染依赖本地 MathJax（`tex-chtml.js` 1.16MB + 23 个 woff 348KB，首屏会加载，离线可用）。
+- **物理概念页不参与 SPA 状态**：独立页面不写入「最近打开」，没有深色主题（全站浅色），公式渲染依赖 MathJax（主脚本 jsDelivr CDN 优先 + onerror 回退本地 `tex-chtml.js` 1.16MB；23 个 woff 348KB 始终从本地相对路径读取，离线可用）。
 - **站内独立页面不走 hash 路由**：点击卡片是浏览器整页跳转（不新开窗口），返回请用页面顶部「← 返回数学/物理版块」或浏览器后退。
-- **无外部请求**：字体用系统字体栈、favicon 是内联 data URI，页面自身不发任何第三方请求，可离线使用（外链条目除外，那是用户主动点击）。
+- **无第三方数据请求**：字体用系统字体栈、favicon 是内联 data URI，页面自身不发任何第三方数据请求，可离线使用（外链条目除外，那是用户主动点击）。jsDelivr CDN 仅作为 js/css 与概念页 MathJax 主脚本的**加载加速通道**，失败自动回退本地、可完全降级。
+- **CDN 被墙时的首访代价**：jsDelivr 不可达时，首页首访每个资源最多多等 4 秒超时才回退本地（首个 JS 失败后写入 24 小时故障记忆，同会话后续资源直接走本地）；概念页 MathJax 无超时逻辑，正文不依赖公式也可读，被墙时公式可能延迟到回退完成后渲染。
 - **`file://` 下的能力边界**：页面自身能完整运行（无 ESM、无 `fetch`、无 `import()`、无外部 Worker）；但若浏览器对本地文件的存储/剪贴板策略极严，可能触发上面两条降级路径。
 - **没有站内搜索**：v3 起取消，找内容请走首页 8 版块卡片或「关于」页的版块导览。
 
@@ -583,12 +642,13 @@ GitHub Pages 走 CDN，静态资源有约 10 分钟量级缓存。本站的做�
 ## 上线后验证清单
 
 - [ ] `curl -sI https://kuskaya1.github.io/gongjutong/` 返回 `HTTP/2 200`
-- [ ] 打开首页，样式正常（说明 `assets/css/style.css?v=6` 路径正确），看到 **8 张版块卡片**，第一张是「关于」、第二张是「工具」（没有「公告」卡）；数学徽标「5 项」、物理「20 项」
+- [ ] 打开首页，样式正常（说明加载器的本地回退路径 `assets/css/style.css?v=7` 正确），看到 **8 张版块卡片**，第一张是「关于」、第二张是「工具」（没有「公告」卡）；数学徽标「5 项」、物理「20 项」
 - [ ] 首页没有搜索框；按 `/` 不会聚焦任何输入框
 - [ ] 首页 hero 下方是居中的**公告大框**，4 条公告的标题与正文直接可读，「前往数学版块 →」能进 `#/s/math`
 - [ ] 浏览器控制台无 404 / 无未捕获异常（说明 `assets/js/*.js` 路径正确）
 - [ ] Network 面板里资源均来自 `/gongjutong/assets/...`，没有落到域名根 `/assets/...`
-- [ ] 点「关于」进 `#/s/about`：站点定位、8 个版块导览（可点跳）、站点信息与更新记录（v4.1 / v4 / v3 / v2，2026-12-31；当前版本写 v4.1.0）、GitHub 仓库与在线地址链接都在，点仓库链接在**当前页面**跳转
+- [ ] 点「关于」进 `#/s/about`：站点定位、8 个版块导览（可点跳）、站点信息与更新记录（v4.2 / v4.1 / v4 / v3 / v2，当前版本写 v4.2.0）、GitHub 仓库与在线地址链接都在，点仓库链接在**当前页面**跳转
+- [ ] Network 面板确认 CDN 链路：jsDelivr 可达时首页资源先请求 `fastly.jsdelivr.net/...@v4.2/...`；手动改坏 CDN_BASE 或断网后刷新，资源自动落到本机 `/gongjutong/assets/...` 且页面照常渲染
 - [ ] 点开「工具」版块：2 条目；点「成绩查询系统方案」在**当前页面**打开且 URL 参数完整（`shareId=…&ext2=copy_link` 不被截断）
 - [ ] 点「浏览器功能支持检测」进入 `#/t/browser-support`，检测汇总与 116 项结果正常渲染
 - [ ] 点开「数学」版块：5 条「2022 浙江卷 / 2023–2026 新课标 I 卷」；点开任一条 → 独立页面，整页 WebP 图逐页加载、页码导航可用、「← 返回数学版块」能回 `#/s/math`

@@ -251,7 +251,11 @@ function handleEvent(msg) {
     else if (type === 'warning') routeWarnings.push('console.warn：' + text);
   } else if (m === 'Log.entryAdded') {
     const e = msg.params.entry;
-    if (e.level === 'error') routeErrors.push('日志错误：' + e.text + (e.url ? ' ' + e.url : ''));
+    if (e.level === 'error') {
+      // jsDelivr CDN 尝试失败（404 / 网络不可达）是「CDN 优先 + 本地回退」机制的预期路径，不算报错
+      if (((e.url || '') + ' ' + (e.text || '')).indexOf('jsdelivr.net') >= 0) return;
+      routeErrors.push('日志错误：' + e.text + (e.url ? ' ' + e.url : ''));
+    }
   }
   for (let i = 0; i < waiters.length; i++) {
     if (waiters[i].method === m) {
@@ -451,6 +455,20 @@ try {
     homeInfo.targets === 0 && homeInfo.blankAnchors === 0, 'targets=' + homeInfo.targets);
   check('首页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
+  // v4.2 CDN 加载链路：环境能出网（或 CDN 返回 404）时 registry.js 应先尝试 jsDelivr 再回退本地；
+  // CDN 完全不可达时全部直接走本地——两种路径都必须能过
+  const cdnTried = navRequests.filter((u) => u.indexOf('jsdelivr.net') >= 0);
+  if (cdnTried.length > 0) {
+    check('CDN 尝试发生：首页资源先走 jsDelivr（含 registry.js），且 registry.js 的本地回退请求也在（?v=7）',
+      cdnTried.some((u) => u.indexOf('registry.js') >= 0) &&
+      navRequests.some((u) => u.indexOf(ORIGIN + '/') === 0 && u.indexOf('registry.js?v=7') >= 0),
+      JSON.stringify(cdnTried));
+  } else {
+    check('CDN 未尝试（故障记忆或不可达）：首页资源全部来自本机 server，渲染不受影响',
+      navRequests.every((u) => u.indexOf(ORIGIN + '/') === 0),
+      JSON.stringify(navRequests.slice(0, 10)));
+  }
+
   const focusRes = await evaluate(`(function () {
     var card = document.querySelector('#section-grid .section-card');
     card.focus();
@@ -614,14 +632,15 @@ try {
     JSON.stringify(aboutNav.guideLinks.slice().sort()) === JSON.stringify(
       ['chinese', 'tools', 'math', 'english', 'physics', 'chemistry', 'geography'].map((id) => '#/s/' + id).sort()),
     JSON.stringify(aboutNav.guideLinks));
-  check('站点信息含 v4.1.0 / 2026-12-31 / 零构建纯静态 / GitHub Pages / 浅色深色 / 本地 MathJax',
-    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v4.1.0（2026-12-31 更新）') >= 0 &&
-    aboutNav.infoText.indexOf('v4.0.0') < 0 &&
+  check('站点信息含 v4.2.0 / 2027-01-01 / 零构建纯静态 / GitHub Pages / 浅色深色 / MathJax Apache-2.0 / jsDelivr 回退降级',
+    aboutNav.kvRows >= 4 && aboutNav.infoText.indexOf('v4.2.0（2027-01-01 更新）') >= 0 &&
+    aboutNav.infoText.indexOf('v4.1.0') < 0 &&
     aboutNav.infoText.indexOf('零构建纯静态') >= 0 && aboutNav.infoText.indexOf('GitHub Pages') >= 0 &&
     aboutNav.infoText.indexOf('浅色 / 深色') >= 0 && aboutNav.infoText.indexOf('MathJax') >= 0 &&
-    aboutNav.infoText.indexOf('Apache-2.0') >= 0, aboutNav.infoText.slice(0, 140));
-  check('更新记录列出 v4.1 / v4 / v3 / v2 四条（v4.1 在首）',
-    aboutNav.changelog === 4 && JSON.stringify(aboutNav.changelogVers) === JSON.stringify(['v4.1', 'v4', 'v3', 'v2']),
+    aboutNav.infoText.indexOf('Apache-2.0') >= 0 && aboutNav.infoText.indexOf('jsDelivr') >= 0 &&
+    aboutNav.infoText.indexOf('回退') >= 0, aboutNav.infoText.slice(0, 160));
+  check('更新记录列出 v4.2 / v4.1 / v4 / v3 / v2 五条（v4.2 在首）',
+    aboutNav.changelog === 5 && JSON.stringify(aboutNav.changelogVers) === JSON.stringify(['v4.2', 'v4.1', 'v4', 'v3', 'v2']),
     '实际 ' + aboutNav.changelog + ' ' + JSON.stringify(aboutNav.changelogVers));
   check('相关链接 2 条：GitHub 仓库与在线地址，href 精确',
     aboutNav.linkCount === 2 && aboutNav.linkHrefs.indexOf(URL_REPO) >= 0 && aboutNav.linkHrefs.indexOf(URL_SITE) >= 0,
@@ -1165,9 +1184,9 @@ try {
   })()`);
   check('概念页标题 / h1 正确（抛体运动 · 物理互动笔记 | 工具通）',
     cp.title === '抛体运动 · 物理互动笔记 | 工具通' && cp.h1.trim() === '抛体运动', cp.title + ' | ' + cp.h1);
-  check('概念页引用相对路径的 concepts.css / concepts.js / 本地 MathJax，无任何 target',
+  check('概念页引用相对路径 concepts.css / concepts.js，MathJax 主脚本为 tex-chtml.js（CDN 优先 + onerror 本地回退），无 target',
     cp.css.indexOf('assets/concepts.css') >= 0 && cp.scripts.indexOf('assets/concepts.js') >= 0 &&
-    cp.scripts.indexOf('assets/mathjax/es5/tex-chtml.js') >= 0 && cp.targets === 0, JSON.stringify({ css: cp.css, scripts: cp.scripts }));
+    cp.scripts.some((s) => s.indexOf('tex-chtml.js') >= 0) && cp.targets === 0, JSON.stringify({ css: cp.css, scripts: cp.scripts }));
   check('概念页返回链接 ../../index.html#/s/physics、页脚含 Physics-Notebook 与 MIT',
     cp.backHref === '../../index.html#/s/physics' && cp.backText.indexOf('返回物理版块') >= 0 &&
     cp.footer.indexOf('Physics-Notebook') >= 0 && cp.footer.indexOf('MIT') >= 0, cp.backHref + ' | ' + cp.footer.slice(0, 60));
@@ -1177,10 +1196,12 @@ try {
   check('概念页 3 个 canvas 尺寸正常且全部非空白（非空像素占比 ≥ 0.0008）',
     cpCanvas.length === 3 && cpCanvas.every((c) => c.w > 300 && c.h > 200 && c.ratio >= 0.0008), JSON.stringify(cpCanvas));
   const cpPerf = await evaluate(`performance.getEntriesByType('resource').map(function (e) { return e.name; })`);
-  const cpExternal = cpPerf.concat(navRequests).filter((u) => u.indexOf(ORIGIN + '/') !== 0);
-  check('概念页全部网络请求均来自本机 server（CDP 抓到 ' + navRequests.length + ' 条 / resource ' + cpPerf.length + ' 条），外站请求 0 条',
-    navRequests.length >= 5 && cpPerf.length >= 4 && cpExternal.length === 0,
-    JSON.stringify({ nav: navRequests.length, perf: cpPerf.length, external: cpExternal, sample: navRequests.map((u) => u.replace(ORIGIN, '')) }));
+  const cpExternal = cpPerf.concat(navRequests).filter((u) => u.indexOf(ORIGIN + '/') !== 0 && u.indexOf('file://') !== 0);
+  const cpCdnHits = cpExternal.filter((u) => u.indexOf('jsdelivr.net') >= 0);
+  const cpBad = cpExternal.filter((u) => u.indexOf('jsdelivr.net') < 0);
+  check('概念页外部请求仅允许 *.jsdelivr.net 的 tex-chtml.js（CDN 命中 ' + cpCdnHits.length + ' 条，为 0 即走了本地回退），其余全部来自本机 server',
+    navRequests.length >= 5 && cpPerf.length >= 4 && cpBad.length === 0,
+    JSON.stringify({ nav: navRequests.length, perf: cpPerf.length, bad: cpBad, cdn: cpCdnHits.length }));
   check('概念页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 
   /* ---------- 11. 最近打开（含旧 notice 记录兼容） ---------- */
@@ -1496,9 +1517,9 @@ try {
     fCp.backHref === '../../index.html#/s/physics' && fCp.canvases === 3 && fCp.targets === 0 &&
     fCpMath.n > 0 && fCpCanvas.length === 3 && fCpCanvas.every((c) => c.w > 300 && c.h > 200 && c.ratio >= 0.0008),
     JSON.stringify({ fCp, mjx: fCpMath.n, canvas: fCpCanvas }));
-  check('file:// 概念页全部请求都是 file: 协议（CDP 抓到 ' + navRequests.length + ' 条：html / concepts.css / concepts.js / tex-chtml.js / 本地 woff），无外站请求',
-    navRequests.length >= 6 && navRequests.every((u) => u.indexOf('file://') === 0),
-    JSON.stringify(navRequests.filter((u) => u.indexOf('file://') !== 0)));
+  check('file:// 概念页请求全部为 file: 协议或 jsDelivr CDN 尝试（CDP 抓到 ' + navRequests.length + ' 条：html / concepts.css / concepts.js / tex-chtml.js / 本地 woff），无其它外站请求',
+    navRequests.length >= 6 && navRequests.every((u) => u.indexOf('file://') === 0 || u.indexOf('jsdelivr.net') >= 0),
+    JSON.stringify(navRequests.filter((u) => u.indexOf('file://') !== 0 && u.indexOf('jsdelivr.net') < 0)));
   check('file:// 概念页无 console 报错', routeErrors.length === 0, routeErrors.join(' | '));
 } catch (e) {
   failed++;

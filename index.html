@@ -8,7 +8,6 @@
   <meta name="description" content="工具通：纯前端学习与工具门户。首页公告大框 + 关于、工具、语文、数学、英语、物理、化学、地理 8 个版块，站内工具在浏览器本地运行，不上传任何数据。">
   <meta name="theme-color" content="#4f46e5">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%234f46e5'/%3E%3Ctext x='32' y='46' font-size='38' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E5%B7%A5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./assets/css/style.css?v=6">
   <script>
     /* 首屏前确定主题，避免深色模式闪白 */
     (function () {
@@ -21,12 +20,97 @@
       } catch (e) { /* localStorage 不可用时保持浅色 */ }
     })();
   </script>
-  <!-- 依赖顺序：registry（命名空间） → utils（公共函数） → sections（公告 / 版块 / 关于页数据） → tools（加载时注册） → app（启动路由） -->
-  <script defer src="./assets/js/registry.js?v=6"></script>
-  <script defer src="./assets/js/utils.js?v=6"></script>
-  <script defer src="./assets/js/sections.js?v=6"></script>
-  <script defer src="./assets/js/tools/browser-support.js?v=6"></script>
-  <script defer src="./assets/js/app.js?v=6"></script>
+  <script>
+    /* v4.2 CDN 加速加载器：jsDelivr 优先 + 本地同源回退
+     * 首页 6 个静态资源（1 CSS + 5 JS）先试 CDN（@v4.2 tag，immutable 缓存），
+     * onerror 或 4000ms 超时即回退本地 ?v=7；本地也失败才算失败。
+     * 任一 CDN 资源失败即写 24h 故障记忆（localStorage toolhubCdnDown），
+     * 期间直接走本地不再试 CDN；读写全程 try/catch（file:// 禁 localStorage 时静默降级）。
+     * JS 按依赖顺序串行（前一个 onload / 回退完成后才加载下一个）；CSS 与脚本无顺序依赖，先行并行。
+     * 动态脚本执行时 readyState 已是 complete、DOMContentLoaded 不会再触发——
+     * app.js 的启动已按「readyState === 'loading' ? 监听 : 直接执行」编写，无需额外处理。 */
+    (function () {
+      'use strict';
+      var CDN_BASE = 'https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/';
+      var DOWN_KEY = 'toolhubCdnDown';
+      var DOWN_MS = 24 * 60 * 60 * 1000;   /* CDN 故障记忆 24 小时 */
+      var TIMEOUT = 4000;                   /* 单个 CDN 资源超时，防黑洞挂起 */
+      var CSS_PATHS = ['assets/css/style.css'];
+      var JS_PATHS = [                      /* 依赖顺序，必须串行：registry 建命名空间 → utils 公共函数 → sections 数据 → tools 注册 → app 启动 */
+        'assets/js/registry.js',
+        'assets/js/utils.js',
+        'assets/js/sections.js',
+        'assets/js/tools/browser-support.js',
+        'assets/js/app.js'
+      ];
+
+      function storeGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+      function storeSet(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* 隐私模式等忽略 */ } }
+      function storeDel(key) { try { window.localStorage.removeItem(key); } catch (e) { /* 忽略 */ } }
+
+      function cdnDown() {
+        var raw = storeGet(DOWN_KEY);
+        if (raw && Number(raw) > Date.now()) return true;
+        if (raw) storeDel(DOWN_KEY);        /* 过期记忆顺手清理 */
+        return false;
+      }
+      function markDown() { storeSet(DOWN_KEY, String(Date.now() + DOWN_MS)); }
+
+      function load(url, isCss) {
+        return new Promise(function (resolve, reject) {
+          var el = document.createElement(isCss ? 'link' : 'script');
+          var done = false;
+          var timer = setTimeout(function () { finish(false); }, TIMEOUT);
+          function finish(ok) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            if (ok) resolve(); else reject(new Error('load failed: ' + url));
+          }
+          if (isCss) { el.rel = 'stylesheet'; el.href = url; }
+          else { el.async = false; el.src = url; }   /* async=false 双保险：虽然已串行 await，仍显式保持顺序 */
+          el.onload = function () { finish(true); };
+          el.onerror = function () { finish(false); };
+          document.head.appendChild(el);
+        });
+      }
+
+      function localUrl(path) { return './' + path + '?v=7'; }
+
+      /* CDN 优先，失败（onerror / 超时）记故障记忆并回退本地；回退成功不清标记，下次会话再试 CDN */
+      function loadWithFallback(path, isCss) {
+        if (cdnDown()) return load(localUrl(path), isCss);
+        return load(CDN_BASE + path, isCss).catch(function () {
+          markDown();
+          return load(localUrl(path), isCss);
+        });
+      }
+
+      if (typeof window.Promise !== 'function') {
+        /* 极旧浏览器无 Promise：跳过 CDN，按序直插本地资源，保持 v4.1 的 file:// 兼容底线 */
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = localUrl(CSS_PATHS[0]);
+        document.head.appendChild(link);
+        for (var k = 0; k < JS_PATHS.length; k++) {
+          var s = document.createElement('script');
+          s.src = localUrl(JS_PATHS[k]);
+          s.async = false;
+          document.head.appendChild(s);
+        }
+        return;
+      }
+
+      /* CSS 并行加载（双双失败也静默，页面仍有 noscript 兜底文案） */
+      loadWithFallback(CSS_PATHS[0], true).catch(function () { /* 本地也失败：无样式但功能可用 */ });
+
+      /* JS 严格串行：失败（CDN + 本地都不成）也继续加载后续脚本，与 v4.1 静态标签的行为一致 */
+      (function next(i) {
+        if (i >= JS_PATHS.length) return;
+        loadWithFallback(JS_PATHS[i], false).then(function () { next(i + 1); }, function () { next(i + 1); });
+      })(0);
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -65,7 +149,7 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <span><strong>工具通</strong> · 纯前端学习与工具门户 —— 无后端、无追踪、无外部依赖，站内计算在你浏览器本地完成。</span>
+      <span><strong>工具通</strong> · 纯前端学习与工具门户 —— 无后端、无追踪，站内计算在你浏览器本地完成；CDN 仅作加载加速，失败自动回退本地。</span>
       <span>8 个版块 · 支持浅色 / 深色主题</span>
     </div>
   </footer>

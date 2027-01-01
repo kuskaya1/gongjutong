@@ -1,10 +1,10 @@
 /*
- * 工具通 · 自测脚本 v4.1（Node 直接运行：node tests/run.mjs）
+ * 工具通 · 自测脚本 v4.2（Node 直接运行：node tests/run.mjs）
  * 纯逻辑 + 静态一致性测试：不依赖浏览器、不依赖任何 npm 包。
  * 覆盖：公告数据 / 8 版块（关于第一）/ 关于页内容 / 无搜索残留 / 外链当前页打开（无 target=_blank）/
  *       kind=page 站内页面（数学 5 套 + 物理 20 条）/ 15 套高考真题（WebP 连续编号、魔数、页面结构）/
- *       10 个物理概念页（本地 MathJax 3.2.2）/ pages 全量静态扫描（排除第三方 MathJax 目录）/
- *       已删除工具与 vendor 的清理 / 脚本依赖顺序与 ?v=6 / 站内页面卡片差异化样式 / README 同步。
+ *       10 个物理概念页（MathJax CDN 优先 + 本地回退）/ pages 全量静态扫描（排除第三方 MathJax 目录）/
+ *       已删除工具与 vendor 的清理 / index.html 内联 CDN 加载器与 ?v=7 / 站内页面卡片差异化样式 / README 同步。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -198,7 +198,7 @@ test('公告不再是版块：不存在 id=notice 的版块，也没有 kind=not
   }
 });
 
-test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.about 为 v4.1 内容', () => {
+test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.about 为 v4.2 内容', () => {
   const about = ToolHub.getSection('about');
   ok(about, 'about 版块存在');
   eq(about.name, '关于');
@@ -207,12 +207,15 @@ test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.
 
   const info = ToolHub.about;
   ok(info && typeof info === 'object', 'ToolHub.about 数据缺失');
-  eq(info.versionLabel, 'v4.1', '关于页版本标识');
-  eq(info.version, '4.1.0', '关于页版本号');
-  ok(/^4\.1\./.test(info.version), '关于页版本号应为 4.1.x，实际 ' + info.version);
-  eq(info.updated, '2026-12-31', '关于页更新日期');
+  eq(info.versionLabel, 'v4.2', '关于页版本标识');
+  eq(info.version, '4.2.0', '关于页版本号');
+  ok(/^4\.2\./.test(info.version), '关于页版本号应为 4.2.x，实际 ' + info.version);
+  eq(info.updated, '2027-01-01', '关于页更新日期');
   ok(Array.isArray(info.intro) && info.intro.length >= 2, '站点定位应有 ≥2 段');
   ok(info.intro.every((p) => typeof p === 'string' && p.length > 20), '每段站点定位都要有实质内容');
+  const introText = info.intro.join(' ');
+  ok(introText.indexOf('默认没有第三方请求') >= 0 && introText.indexOf('jsDelivr') >= 0 && introText.indexOf('回退') >= 0,
+    '站点定位应如实说明 CDN 仅作加速且可完全降级回退本地');
   ok(Array.isArray(info.highlights) && info.highlights.length >= 4, '站点定位要点 ≥4 条');
   for (const h of info.highlights) {
     ok(h.title && h.text, '要点缺少 title/text：' + JSON.stringify(h));
@@ -223,18 +226,24 @@ test('关于版块不是空版块：有 layout=about 内容标记，且 ToolHub.
   ok(Array.isArray(info.info) && info.info.length >= 4, '站点信息行 ≥4 条');
   for (const row of info.info) ok(row.k && row.v, '站点信息行缺少 k/v：' + JSON.stringify(row));
   const infoText = info.info.map((r) => r.k + ' ' + r.v).join(' | ');
-  ok(infoText.indexOf('v4.1.0（2026-12-31 更新）') >= 0, '站点信息应写当前版本 v4.1.0（2026-12-31 更新）');
-  ok(infoText.indexOf('v4.0.0') < 0, '站点信息不应残留旧版本号 v4.0.0');
+  ok(infoText.indexOf('v4.2.0（2027-01-01 更新）') >= 0, '站点信息应写当前版本 v4.2.0（2027-01-01 更新）');
+  ok(infoText.indexOf('v4.1.0') < 0, '站点信息不应残留旧版本号 v4.1.0');
   ok(/MathJax/.test(infoText) && /Apache-2\.0/.test(infoText), '站点信息的外部依赖应说明本地内置 MathJax（Apache-2.0）');
-  ok(Array.isArray(info.changelog) && info.changelog.length === 4, '更新记录应为 4 条（v4.1 / v4 / v3 / v2）');
-  eq(JSON.stringify(info.changelog.map((c) => c.version)), JSON.stringify(['v4.1', 'v4', 'v3', 'v2']), '更新记录版本顺序');
-  ok(info.changelog[0].date === '2026-12-31', '更新记录首条（v4.1）日期应为 2026-12-31');
-  ok(info.changelog[0].version === 'v4.1', '更新记录首条应为 v4.1');
-  ok(info.changelog[0].text.indexOf('站内页面') >= 0 && info.changelog[0].text.indexOf('卡片') >= 0 &&
-    (info.changelog[0].text.indexOf('区分') >= 0 || info.changelog[0].text.indexOf('视觉') >= 0),
+  ok(/jsDelivr/i.test(infoText) && /回退/.test(infoText) && /降级/.test(infoText),
+    '站点信息的外部依赖应如实说明 jsDelivr 加速、失败回退本地与可完全降级');
+  ok(Array.isArray(info.changelog) && info.changelog.length === 5, '更新记录应为 5 条（v4.2 / v4.1 / v4 / v3 / v2）');
+  eq(JSON.stringify(info.changelog.map((c) => c.version)), JSON.stringify(['v4.2', 'v4.1', 'v4', 'v3', 'v2']), '更新记录版本顺序');
+  ok(info.changelog[0].date === '2027-01-01', '更新记录首条（v4.2）日期应为 2027-01-01');
+  ok(info.changelog[0].version === 'v4.2', '更新记录首条应为 v4.2');
+  ok(info.changelog[0].text.indexOf('jsDelivr') >= 0 && info.changelog[0].text.indexOf('回退') >= 0 &&
+    info.changelog[0].text.indexOf('24') >= 0 && info.changelog[0].text.indexOf('降级') >= 0,
+    'v4.2 更新记录应写明 CDN 优先加载、失败自动回退本地、24h 故障记忆与承诺调整');
+  ok(info.changelog[1].version === 'v4.1' && info.changelog[1].date === '2026-12-31', 'v4.1 更新记录应保留在第二条');
+  ok(info.changelog[1].text.indexOf('站内页面') >= 0 && info.changelog[1].text.indexOf('卡片') >= 0 &&
+    (info.changelog[1].text.indexOf('区分') >= 0 || info.changelog[1].text.indexOf('视觉') >= 0),
     'v4.1 更新记录应写明站内页面卡片的视觉区分');
-  ok(info.changelog[1].version === 'v4' && info.changelog[1].date === '2026-12-31', 'v4 更新记录应保留在第二条');
-  ok(info.changelog[1].text.indexOf('站内页面') >= 0 && info.changelog[1].text.indexOf('概念') >= 0,
+  ok(info.changelog[2].version === 'v4' && info.changelog[2].date === '2026-12-31', 'v4 更新记录应保留在第三条');
+  ok(info.changelog[2].text.indexOf('站内页面') >= 0 && info.changelog[2].text.indexOf('概念') >= 0,
     'v4 更新记录应写明站内页面与物理概念笔记');
 });
 
@@ -454,9 +463,9 @@ test('已删除的 16 个工具都不在注册表里', () => {
   for (const id of DELETED_TOOLS) eq(ToolHub.getTool(id), null, id + ' 应已删除');
 });
 
-test('ToolHub 版本号已升到 4.1.0', () => {
-  eq(ToolHub.version, '4.1.0', 'version');
-  ok(/^4\.1\./.test(ToolHub.version), 'version = ' + ToolHub.version);
+test('ToolHub 版本号已升到 4.2.0', () => {
+  eq(ToolHub.version, '4.2.0', 'version');
+  ok(/^4\.2\./.test(ToolHub.version), 'version = ' + ToolHub.version);
 });
 
 /* ============================ 4. 搜索框已取消（零残留） ============================ */
@@ -514,48 +523,48 @@ test('assets/js 下只有 registry / utils / sections / app 与 tools/browser-su
   eq(JSON.stringify(top), JSON.stringify(['app.js', 'registry.js', 'sections.js', 'tools', 'utils.js']), 'assets/js 目录内容');
 });
 
-test('index.html 只引入 5 个脚本，顺序为 registry → utils → sections → tools/browser-support → app', () => {
+test('index.html 用内联 CDN 加载器替代静态标签：无 <script defer src> / <link>，含 CDN_BASE @v4.2、串行顺序、4000ms 超时、故障记忆与 ?v=7 本地回退', () => {
   const html = read('index.html');
-  const scripts = [...html.matchAll(/<script\s+defer\s+src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
-  eq(JSON.stringify(scripts), JSON.stringify([
-    './assets/js/registry.js',
-    './assets/js/utils.js',
-    './assets/js/sections.js',
-    './assets/js/tools/browser-support.js',
-    './assets/js/app.js'
-  ]), '脚本列表与顺序');
+  eq([...html.matchAll(/<script\s+defer\s+src=/g)].length, 0, '不应再有静态 defer script 标签（6 个资源由加载器接管）');
+  eq([...html.matchAll(/<link\s+rel="stylesheet"\s+href="\.\/assets/g)].length, 0, 'CSS 不应再用静态 <link> 引入');
+  ok(html.indexOf("var CDN_BASE = 'https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/'") >= 0,
+    '缺少 CDN_BASE 常量（fastly.jsdelivr.net @v4.2）');
+  ok(html.indexOf("'toolhubCdnDown'") >= 0, '缺少 CDN 故障记忆 key toolhubCdnDown');
+  ok(html.indexOf('24 * 60 * 60 * 1000') >= 0, '故障记忆应为 24 小时');
+  ok(html.indexOf('var TIMEOUT = 4000') >= 0, '缺少 4000ms CDN 超时（防黑洞挂起）');
+  ok(html.indexOf('?v=7') >= 0, '本地回退 URL 应带 ?v=7');
+  ok(html.indexOf('?v=6') < 0 && html.indexOf('?v=5') < 0 && html.indexOf('?v=4') < 0, '不应残留旧缓存参数');
+  ok(html.indexOf('el.async = false') >= 0, '动态插入脚本应显式 async=false 保持顺序');
+  ok(html.indexOf("return './' + path + '?v=7'") >= 0, '每个资源都应有本地同源回退 URL（./path?v=7）');
+  ok(html.indexOf('markDown()') >= 0 && html.indexOf('cdnDown()') >= 0, '应有故障记忆写入与读取逻辑');
+  // JS 串行顺序数组：registry → utils → sections → tools/browser-support → app
+  const order = [...html.matchAll(/'(assets\/js\/[a-z\-/.]+\.js)'/g)].map((m) => m[1]);
+  eq(JSON.stringify(order), JSON.stringify([
+    'assets/js/registry.js',
+    'assets/js/utils.js',
+    'assets/js/sections.js',
+    'assets/js/tools/browser-support.js',
+    'assets/js/app.js'
+  ]), 'JS_PATHS 串行顺序');
+  ok(html.indexOf("'assets/css/style.css'") >= 0, 'CSS_PATHS 应含 assets/css/style.css');
+  ok(html.indexOf("typeof window.Promise !== 'function'") >= 0, '无 Promise 的极旧浏览器应直插本地脚本（file:// 兼容底线）');
   ok(!/vendor\//.test(html), 'index.html 不应再引用 vendor');
   for (const id of UNAMBIGUOUS_DELETED_IDS) {
     ok(html.indexOf(id + '.js') < 0, 'index.html 仍引用 ' + id + '.js');
   }
 });
 
-test('index.html 的资源引用整体升级到 ?v=6（无 ?v=5 / ?v=4 / ?v=3 残留）', () => {
+test('index.html 加载器引用的本地资源文件真实存在，页面外链仅限 jsDelivr CDN_BASE', () => {
   const html = read('index.html');
-  const refs = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
-  eq(refs.length, 6, '静态资源引用数量应为 6（1 个 CSS + 5 个脚本）');
-  for (const ref of refs) {
-    ok(/\?v=6$/.test(ref), '资源必须带 ?v=6：' + ref);
-  }
-  ok(html.indexOf('?v=5') < 0, 'index.html 仍有 ?v=5 残留');
-  ok(html.indexOf('?v=4') < 0, 'index.html 仍有 ?v=4 残留');
-  ok(html.indexOf('?v=3') < 0, 'index.html 仍有 ?v=3 残留');
-});
-
-test('index.html 的所有 script / link 资源为相对路径且文件真实存在', () => {
-  const html = read('index.html');
-  const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
-  const assets = refs.filter((r) => r.startsWith('./'));
-  ok(assets.length >= 6, '静态资源引用数量：' + assets.length);
-  for (const ref of assets) {
-    const clean = ref.split('?')[0];
-    ok(clean.startsWith('./assets/'), '资源必须指向 ./assets/：' + ref);
-    ok(exists(clean), '文件不存在：' + clean);
-  }
-  for (const ref of refs) {
-    if (ref.startsWith('data:') || ref.startsWith('#')) continue;
-    ok(!/^https?:/i.test(ref), 'index.html 不允许外链资源：' + ref);
-    ok(!ref.startsWith('/'), '不允许根绝对路径：' + ref);
+  const paths = [...html.matchAll(/'(assets\/(?:css|js)\/[a-z\-/.]+\.(?:css|js))'/g)].map((m) => m[1]);
+  eq(paths.length, 6, '加载器本地路径数量应为 6（1 CSS + 5 JS）');
+  for (const p of paths) ok(exists(p), '加载器引用的本地文件不存在：' + p);
+  const externals = [...html.matchAll(/https?:\/\/[^\s'"<>()]+/g)].map((m) => m[0])
+    .filter((u) => u.indexOf('http://www.w3.org/2000/svg') !== 0);  // favicon data URI 里的 SVG 命名空间不算外链
+  ok(externals.length >= 1, '加载器应有 CDN 外链');
+  for (const u of externals) {
+    ok(u.indexOf('https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/') === 0,
+      'index.html 外链只允许 jsDelivr CDN_BASE，实际 ' + u);
   }
 });
 
@@ -961,19 +970,36 @@ test('10 个概念页存在且非空，lang="zh-CN"，<title> 为「中文标题
   }
 });
 
-test('每页引用相对路径的 concepts.css / concepts.js / 本地 MathJax，且 window.MathJax 配置写在库之前', () => {
+test('每页引用相对路径 concepts.css / concepts.js；MathJax 主脚本走 jsDelivr CDN 且 onerror 回退本地；配置与字体路径保持本地', () => {
+  const CDN_TEX = 'https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/pages/concepts/assets/mathjax/es5/tex-chtml.js';
+  ok(exists('pages/concepts/assets/mathjax/es5/tex-chtml.js'), '本地 tex-chtml.js 回退文件必须保留在仓库');
   for (const c of PHYSICS_CONCEPTS) {
     const s = read(c.url);
     ok(s.indexOf('href="assets/concepts.css"') >= 0, c.id + ' 缺 assets/concepts.css');
     ok(/<script[^>]*defer[^>]*src="assets\/concepts\.js"/.test(s), c.id + ' 缺 defer 的 assets/concepts.js');
-    ok(s.indexOf('src="assets/mathjax/es5/tex-chtml.js"') >= 0, c.id + ' 缺本地 MathJax（assets/mathjax/es5/tex-chtml.js）');
+    ok(s.indexOf('id="MathJax-script"') >= 0, c.id + ' 缺 id="MathJax-script"');
+    ok(s.indexOf(CDN_TEX) >= 0, c.id + ' 缺 MathJax CDN 主脚本（fastly.jsdelivr.net @v4.2）');
+    const at = s.indexOf(CDN_TEX);
+    const tag = s.slice(Math.max(0, at - 200), at + 420);
+    ok(tag.indexOf('onerror=') >= 0 && tag.indexOf("s.src='assets/mathjax/es5/tex-chtml.js'") >= 0,
+      c.id + ' CDN script 必须带 onerror 内联回退且回退到本地同路径');
+    ok(tag.indexOf('document.createElement') >= 0 && tag.indexOf('appendChild') >= 0,
+      c.id + ' 回退应动态创建本地 script 插入');
     const cfg = s.indexOf('window.MathJax');
-    const lib = s.indexOf('assets/mathjax/es5/tex-chtml.js');
+    const lib = s.indexOf(CDN_TEX);
     ok(cfg > 0 && cfg < lib, c.id + ' window.MathJax 配置必须写在加载 tex-chtml.js 之前');
     ok(s.indexOf("paths: { mathjax: 'assets/mathjax/es5' }") >= 0, c.id + ' MathJax paths.mathjax 应指向 assets/mathjax/es5');
-    ok(!/<script[^>]*src="https?:/.test(s) && !/<link[^>]*href="https?:/.test(s), c.id + ' 不允许外站脚本 / 样式');
+    ok(s.indexOf("paths: { mathjax: 'https://") < 0 && s.indexOf("paths: { mathjax: '/") < 0,
+      c.id + ' MathJax 字体路径不得改为绝对 / CDN（woff 仍从本地相对路径取）');
+    // 外站脚本只允许那一条 jsDelivr tex-chtml.js（按标签逐个提取属性级 src，\ssrc 不会误中 onerror 里的 s.src）
+    const scriptSrcs = [...s.matchAll(/<script\b[^>]*>/g)]
+      .map((m) => (/\ssrc\s*=\s*["']([^"']+)["']/.exec(m[0]) || [])[1])
+      .filter(Boolean);
+    const ext = scriptSrcs.filter((u) => /^https?:/i.test(u));
+    eq(JSON.stringify(ext), JSON.stringify([CDN_TEX]), c.id + ' 外站脚本只允许 jsDelivr 的 tex-chtml.js');
+    ok(!/<link[^>]*href="https?:/.test(s), c.id + ' 不允许外站样式');
     ok(!/@import/.test(s) && !/url\(\s*["']?https?:/.test(s), c.id + ' 不允许外链样式');
-    ok(s.indexOf('cdn.') < 0 && s.indexOf('jsdelivr') < 0 && s.indexOf('unpkg') < 0, c.id + ' 不允许 CDN 残留');
+    ok(s.indexOf('unpkg') < 0 && s.indexOf('cdn.') < 0, c.id + ' 不允许其它 CDN 域名残留');
   }
 });
 
@@ -1088,24 +1114,44 @@ test('pages 下 HTML/JS/CSS：无 ESM import/export、无 fetch、无 console.lo
   }
 });
 
-test('pages 下无 target / _blank / type="module"、无外站资源（<script src= / <link href= / @import / url(http)）', () => {
+test('pages 下无 target / _blank / type="module"；外站脚本仅概念页的 jsDelivr tex-chtml.js（必须带 onerror 本地回退），其余文件一律禁止', () => {
+  const CDN_TAG = /<script id="MathJax-script"[\s\S]*?src="https:\/\/fastly\.jsdelivr\.net\/[\s\S]*?onerror="[\s\S]*?assets\/mathjax\/es5\/tex-chtml\.js[\s\S]*?<\/script>/;
   for (const abs of PAGE_SCAN_FILES) {
     const r = relPath(abs);
     const code = fs.readFileSync(abs, 'utf8');
+    const isConceptHtml = r.indexOf('pages/concepts/') === 0 && r.endsWith('.html');
     ok(!/\btarget\s*=/.test(code), r + ' 不允许 target 属性');
     ok(code.indexOf('_blank') < 0, r + ' 不允许 _blank');
     ok(code.indexOf('noopener') < 0, r + ' 不允许 noopener');
     ok(!/type\s*=\s*["']module["']/.test(code), r + ' 不允许 type="module"');
-    ok(!/<script[^>]*\bsrc\s*=\s*["']https?:/i.test(code), r + ' 不允许外站脚本');
+    // 概念页剥离 MathJax CDN 标签后再查外站脚本；其余文件直接全禁
+    const scan = isConceptHtml ? code.replace(CDN_TAG, '<!--MJAX-CDN-->') : code;
+    if (isConceptHtml) {
+      const tags = [...code.matchAll(/<script id="MathJax-script"[\s\S]*?<\/script>/g)];
+      eq(tags.length, 1, r + ' MathJax CDN 标签应恰好 1 个');
+      ok(CDN_TAG.test(code), r + ' MathJax CDN 标签必须带 onerror 本地回退');
+    }
+    ok(!/<script[^>]*\bsrc\s*=\s*["']https?:/i.test(scan), r + ' 不允许外站脚本（概念页仅限 jsDelivr tex-chtml.js）');
     ok(!/<link[^>]*\bhref\s*=\s*["']https?:/i.test(code), r + ' 不允许外站样式');
     ok(!/@import/.test(code), r + ' 不允许 @import');
     ok(!/url\(\s*["']?https?:/i.test(code), r + ' 不允许 CSS 外链 url()');
-    ok(!/<(?!a\b)[a-z][a-z0-9-]*[^>]*\s(?:src|href)\s*=\s*["']https?:/i.test(code), r + ' 非 <a> 标签不允许外链资源');
+    ok(!/<(?!a\b)[a-z][a-z0-9-]*[^>]*\s(?:src|href)\s*=\s*["']https?:/i.test(scan), r + ' 非 <a> 标签不允许外链资源（概念页仅限 jsDelivr tex-chtml.js）');
     if (/\.(js|css)$/.test(r)) ok(!/https?:\/\//.test(code), r + ' JS / CSS 不应出现 http(s) 链接');
   }
 });
 
-test('pages 下绝对 http(s) 链接只出现在页脚 <a>：每题 1 条（deekur 仓库），每个概念页 1 条（Physics-Notebook）', () => {
+test('真题页不接入 CDN：pages/gaokao 下任何文件都无 jsdelivr 引用', () => {
+  for (const abs of PAGE_SCAN_FILES) {
+    const r = relPath(abs);
+    if (r.indexOf('pages/gaokao/') !== 0) continue;
+    const code = fs.readFileSync(abs, 'utf8');
+    ok(code.indexOf('jsdelivr') < 0, r + ' 真题页不允许出现 jsdelivr');
+    ok(!/<script[^>]*\bsrc\s*=\s*["']https?:/i.test(code), r + ' 真题页不允许任何外站脚本');
+  }
+});
+
+test('pages 下绝对 http(s) 链接只出现在页脚 <a>（每题 1 条 deekur / 每个概念页 1 条 Physics-Notebook）；概念页 src 另允许 jsDelivr tex-chtml', () => {
+  const CDN_TEX = 'https://fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2/pages/concepts/assets/mathjax/es5/tex-chtml.js';
   const htmls = PAGE_SCAN_FILES.filter((p) => relPath(p).endsWith('.html'));
   for (const abs of htmls) {
     const r = relPath(abs);
@@ -1117,9 +1163,11 @@ test('pages 下绝对 http(s) 链接只出现在页脚 <a>：每题 1 条（deek
     else if (r.indexOf('pages/gaokao/physics/') === 0) expected = 'https://github.com/deekur/gaokaophysics';
     else expected = 'https://github.com/CasberryIndia/Physics-Notebook';
     eq(urls[0], expected, r + ' 外链应为 ' + expected);
-    // 除页脚 <a> 外，任何 href/src 都不允许是 http(s)（favicon 的 data-URI 命名空间不算 href 值）
+    // 除页脚 <a> 外，src/href 只允许概念页的 jsDelivr tex-chtml（favicon 的 data-URI 命名空间不算 href 值）
     const attrs = [...code.matchAll(/\b(?:src|href)\s*=\s*["'](https?:\/\/[^"']+)["']/g)].map((m) => m[1]);
-    eq(JSON.stringify(attrs), JSON.stringify([expected]), r + ' src/href 里只允许页脚那 1 条绝对链接');
+    const allowed = r.indexOf('pages/concepts/') === 0 ? [expected, CDN_TEX] : [expected];
+    eq(JSON.stringify(attrs.slice().sort()), JSON.stringify(allowed.slice().sort()),
+      r + ' src/href 里只允许页脚 1 条绝对链接' + (r.indexOf('pages/concepts/') === 0 ? '（概念页另加 jsDelivr tex-chtml）' : ''));
   }
 });
 
@@ -1145,7 +1193,7 @@ test('pages 下无以 / 开头的 src/href，所有相对 src/href 引用的文�
 
 /* ============================ 11. README 同步 ============================ */
 
-group('README：v4 结构 / 公告 4 条 / 15 套真题与 10 个概念页 / 许可 / 无新窗口表述 / 新工具规格保留 / v4.1 版本与 ?v=6 同步');
+group('README：v4 结构 / 公告 4 条 / 15 套真题与 10 个概念页 / 许可 / 无新窗口表述 / 新工具规格保留 / v4.2 版本、CDN 架构与 ?v=7 同步');
 
 const readme = read('README.md');
 
@@ -1217,20 +1265,32 @@ test('README 说明 sections.js 数据文件与「如何新增一条公告」「
   ok(readme.indexOf('vendor') >= 0 && /删除/.test(readme), 'README 应说明 vendor 已删除');
 });
 
-test('README 的缓存版本已升到 ?v=6（无 ?v=5 / ?v=4 / ?v=3 残留）', () => {
-  ok(readme.indexOf('?v=6') >= 0, 'README 应写明 ?v=6');
+test('README 的本地缓存参数已升到 ?v=7（无 ?v=5 / ?v=4 / ?v=3 残留；?v=6 仅允许出现在 v4.1 历史叙述里）', () => {
+  ok(readme.indexOf('?v=7') >= 0, 'README 应写明 ?v=7');
   ok(readme.indexOf('?v=5') < 0, 'README 不应残留 ?v=5');
   ok(readme.indexOf('?v=4') < 0, 'README 不应残留 ?v=4');
   ok(readme.indexOf('?v=3') < 0, 'README 不应残留 ?v=3');
 });
 
-test('README 同步 v4.1 / 4.1.0：无 4.0.0 旧值残留，写明站内页面卡片差异化与更新记录顺序', () => {
-  ok(readme.indexOf('v4.1.0') >= 0, 'README 应写明当前版本 v4.1.0');
-  ok(readme.indexOf('v4.1') >= 0, 'README 应写明 v4.1');
+test('README 同步 v4.2 / 4.2.0：无 4.1.0 / 4.0.0 旧值残留，写明更新记录顺序与站内页面卡片说明', () => {
+  ok(readme.indexOf('v4.2.0') >= 0, 'README 应写明当前版本 v4.2.0');
+  ok(readme.indexOf('v4.2') >= 0, 'README 应写明 v4.2');
   ok(readme.indexOf('4.0.0') < 0, 'README 不应残留旧版本号 4.0.0');
-  ok(readme.indexOf('v4.1 / v4 / v3 / v2') >= 0, 'README 的上线验证清单应写更新记录顺序 v4.1 / v4 / v3 / v2');
+  ok(readme.indexOf('4.1.0') < 0, 'README 不应残留旧版本号 4.1.0（历史叙述用 v4.1 标签）');
+  ok(readme.indexOf('v4.2 / v4.1 / v4 / v3 / v2') >= 0, 'README 的上线验证清单应写更新记录顺序 v4.2 / v4.1 / v4 / v3 / v2');
   ok(readme.indexOf('.entry-page') >= 0, 'README 应说明站内页面卡片样式 .entry-page');
   ok(readme.indexOf(':focus-visible') >= 0, 'README 应说明条目卡片的 :focus-visible 键盘焦点样式');
+});
+
+test('README 写明 v4.2 CDN 架构与发布流程：打 tag、jsDelivr @v4.2、本地回退、24h 故障记忆、4 秒超时已知限制', () => {
+  ok(readme.indexOf('git tag -a') >= 0, 'README 发布流程应含 git tag -a 步骤');
+  ok(readme.indexOf('push origin main') >= 0, 'README 发布流程应含 push main');
+  ok(readme.indexOf('fastly.jsdelivr.net/gh/kuskaya1/gongjutong@v4.2') >= 0, 'README 应写明 CDN URL 模板（@v4.2）');
+  ok(readme.indexOf('toolhubCdnDown') >= 0, 'README 应写明 CDN 故障记忆 key toolhubCdnDown');
+  ok(readme.indexOf('故障记忆') >= 0 && readme.indexOf('24') >= 0, 'README 应写明 24h 故障记忆');
+  ok(readme.indexOf('回退') >= 0, 'README 应写明本地回退机制');
+  ok(readme.indexOf('4 秒') >= 0, 'README 已知限制应写明 CDN 被墙时首访最多多等 4 秒超时');
+  ok(readme.indexOf('testingcf') >= 0, 'README 应写明 jsDelivr 可用的镜像域名（testingcf 等）');
 });
 
 test('README 不再残留 word-count 等已删工具示例', () => {

@@ -218,7 +218,7 @@
     var noticeCount = (ToolHub.notices || []).length;
 
     var hero = u.el('section', { class: 'hero' },
-      u.el('span', { class: 'hero-badge' }, '纯前端 · 零依赖 · 数据不上传'),
+      u.el('span', { class: 'hero-badge' }, '纯前端 · 可离线 · 数据不上传'),
       u.el('h1', {}, '按版块找内容，', u.el('span', { class: 'accent' }, '一站直达')),
       u.el('p', { class: 'hero-sub' },
         '工具通按 8 个版块组织内容：关于、工具、语文、数学、英语、物理、化学、地理。站内工具在你的浏览器本地运行，外部方案在当前页面打开。')
